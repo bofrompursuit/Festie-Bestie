@@ -1,10 +1,10 @@
 // Festie Bestie service worker: network-first pages, cache-first hashed assets.
-const VERSION = "fb-v3";
+const VERSION = "fb-v4";
 const STATIC = `${VERSION}-static`;
 const PAGES = `${VERSION}-pages`;
 
 self.addEventListener("install", (e) => {
-  e.waitUntil(caches.open(PAGES).then((c) => c.addAll(["/", "/manifest.webmanifest", "/brand/icon-192.png", "/brand/logo.png"])).then(() => self.skipWaiting()));
+  e.waitUntil(caches.open(PAGES).then((c) => c.addAll(["/", "/manifest.webmanifest", "/brand/icon-192.png", "/brand/logo.png", "/icon.png", "/favicon.ico"])).then(() => self.skipWaiting()));
 });
 
 self.addEventListener("activate", (e) => {

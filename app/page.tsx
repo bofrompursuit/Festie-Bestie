@@ -7,6 +7,8 @@ import { useTier } from "@/lib/tier";
 import { ThemeSheet } from "@/components/ThemeSheet";
 import { Feed } from "@/components/Feed";
 import { CalendarTab } from "@/components/CalendarTab";
+import { Footer } from "@/components/Footer";
+import { StandBy } from "@/components/StandBy";
 import type { ChatMessage, Friend } from "@/lib/types";
 import { DEMO_FRIENDS } from "@/lib/seed";
 import { usePersistentState } from "@/lib/storage";
@@ -267,7 +269,9 @@ function App() {
         <div hidden={tab !== "guide"}>
           <Survival />
         </div>
+        <Footer />
       </main>
+      <StandBy pinned={pinned} date={date} meetupSet={!!meetup} />
 
       <input ref={fileInput} type="file" accept="image/*" hidden onChange={onPoster} />
       {scan && <ScanModal {...scan} />}
