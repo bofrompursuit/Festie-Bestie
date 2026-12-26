@@ -14,7 +14,7 @@ export function Footer() {
         </p>
         <p className="footer-meta">
           <a href="https://bob2bsolutionsarchitect.vercel.app/" target="_blank" rel="noopener">BO B2B Solutions</a>
-          <span aria-hidden> · </span>© {new Date().getFullYear()} Festie Bestie
+          <span aria-hidden> · </span>© {new Date().getFullYear()} Festie Bestie<span aria-hidden> · </span><a href="https://commons.wikimedia.org" target="_blank" rel="noopener noreferrer">Photos: Wikipedia / Wikimedia Commons</a>
         </p>
       </div>
     </footer>

@@ -3,7 +3,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { ChevronLeft, ChevronRight, Flame, History, MapPin, Search, Sparkles, Star } from "lucide-react";
 import { FESTIVALS, GENRES, REGIONS, type Festival, type Genre, type Region } from "@/lib/festivals";
-import { artistArt } from "@/lib/art";
+import { Thumb } from "./Thumb";
 import { avatarUrl } from "@/lib/geo";
 import { usePersistentState } from "@/lib/storage";
 
@@ -97,7 +97,7 @@ export function Home({ onOpen }: { onOpen: (f: Festival) => void }) {
       <div className="fest-grid">
         {list.map((x) => (
           <button key={x.id} className="fest-card" onClick={() => onOpen(x)}>
-            <img src={artistArt(x.name, x.genre)} alt="" />
+            <Thumb kind="festival" name={x.wiki ?? x.name} genre={x.genre} />
             <div className="fest-body">
               <strong>{x.name}</strong>
               <span><MapPin size={12} /> {x.city} · {x.when}</span>

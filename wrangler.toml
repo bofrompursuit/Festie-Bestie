@@ -1,0 +1,9 @@
+name = "festie-bestie"
+pages_build_output_dir = "out"
+compatibility_date = "2026-12-01"
+
+[[d1_databases]]
+binding = "DB"
+database_name = "festie-bestie"
+database_id = "9ed17cf4-f4a6-450d-ae27-b27947994c75"
+migrations_dir = "migrations"

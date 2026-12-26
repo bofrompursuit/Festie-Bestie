@@ -2,10 +2,9 @@
 /* eslint-disable @next/next/no-img-element */
 import { useEffect, useState } from "react";
 import { Globe, Heart, Users } from "lucide-react";
-import { supabase, isDemo } from "@/lib/supabase";
-import { artistArt } from "@/lib/art";
+import { api } from "@/lib/api";
+import { Thumb } from "./Thumb";
 import { avatarUrl } from "@/lib/geo";
-import type { Artist } from "@/lib/types";
 
 type Item = { key: string; who: string | null; artist: string; genre: string; at: number; saves?: number };
 
@@ -17,15 +16,7 @@ const ago = (t: number) => {
   return `${Math.round(s / 86400)}d`;
 };
 
-function demoFeed(artists: Artist[], friends: boolean): Item[] {
-  const names = ["Sarah", "Mike", "Jess"];
-  return artists.slice(0, 8).map((a, i) => ({
-    key: `d${i}`, who: friends ? names[i % 3] : null, artist: a.name, genre: a.genre,
-    at: Date.now() - (i * 7 + 3) * 60_000, saves: friends ? undefined : 40 - i * 4,
-  }));
-}
-
-export function Feed({ userId, artists, active }: { userId: string | null; artists: Artist[]; active: boolean }) {
+export function Feed({ userId, active }: { userId: string | null; active: boolean }) {
   const [mode, setMode] = useState<"everyone" | "friends">("everyone");
   const [items, setItems] = useState<Item[] | null>(null);
   const [err, setErr] = useState<string | null>(null);
@@ -34,17 +25,15 @@ export function Feed({ userId, artists, active }: { userId: string | null; artis
     if (!active) return;
     let gone = false;
     const load = async () => {
-      if (isDemo || !supabase || !userId) return demoFeed(artists, mode === "friends");
       if (mode === "everyone") {
-        const { data, error } = await supabase.rpc("feed_everyone", { max_rows: 30 });
-        if (error) throw error;
-        return (data as { artist_id: string; artist_name: string; genre: string; saves: number; last_saved_at: string }[])
-          .map((r) => ({ key: r.artist_id, who: null, artist: r.artist_name, genre: r.genre, at: Date.parse(r.last_saved_at), saves: r.saves }));
+        const data = await api("feed/everyone", { auth: false });
+        return (data as { artist_id: string; artist_name: string; genre: string; saves: number; last_saved_at: number }[])
+          .map((r) => ({ key: r.artist_id, who: null, artist: r.artist_name, genre: r.genre, at: Number(r.last_saved_at), saves: r.saves }));
       }
-      const { data, error } = await supabase.rpc("feed_friends", { max_rows: 50 });
-      if (error) throw error;
-      return (data as { user_id: string; display_name: string; artist_id: string; artist_name: string; genre: string; saved_at: string }[])
-        .map((r) => ({ key: r.user_id + r.artist_id, who: r.display_name, artist: r.artist_name, genre: r.genre, at: Date.parse(r.saved_at) }));
+      if (!userId) return [];
+      const data = await api("feed/friends");
+      return (data as { user_id: string; display_name: string; artist_id: string; artist_name: string; genre: string; saved_at: number }[])
+        .map((r) => ({ key: r.user_id + r.artist_id, who: r.display_name, artist: r.artist_name, genre: r.genre, at: Number(r.saved_at) }));
     };
     load()
       .then((r) => !gone && (setItems(r), setErr(null)))
@@ -52,7 +41,7 @@ export function Feed({ userId, artists, active }: { userId: string | null; artis
     return () => {
       gone = true;
     };
-  }, [active, mode, userId, artists]);
+  }, [active, mode, userId]);
 
   const switchMode = (m: typeof mode) => {
     setItems(null);
@@ -78,7 +67,7 @@ export function Feed({ userId, artists, active }: { userId: string | null; artis
         <ul className="feed-list">
           {items.map((it) => (
             <li key={it.key} className="feed-item">
-              <img className="feed-avatar" src={it.who ? avatarUrl(it.who) : artistArt(it.artist, it.genre)} alt="" />
+              {it.who ? <img className="feed-avatar" src={avatarUrl(it.who)} alt="" /> : <Thumb className="feed-avatar" name={it.artist} genre={it.genre} />}
               <div className="feed-body">
                 <p>
                   {it.who ? <><strong>{it.who}</strong> saved </> : null}

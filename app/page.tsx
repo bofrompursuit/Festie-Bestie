@@ -10,15 +10,12 @@ import { Home } from "@/components/Home";
 import { CalendarTab } from "@/components/CalendarTab";
 import { Footer } from "@/components/Footer";
 import { StandBy } from "@/components/StandBy";
-import type { ChatMessage, Friend } from "@/lib/types";
-import { DEMO_FRIENDS, FESTIVAL } from "@/lib/seed";
+import { FESTIVAL } from "@/lib/seed";
 import { usePersistentState } from "@/lib/storage";
 import { useFavorites, useLineup, useSession } from "@/lib/cloud";
 import { useSquad } from "@/lib/squad";
-import { isDemo } from "@/lib/supabase";
 import { parseLineupText, type ParsedArtist } from "@/lib/parseLineup";
 import { ocrImage } from "@/lib/ocr";
-import { avatarUrl } from "@/lib/geo";
 import { sortBySetTime, formatTime } from "@/lib/time";
 import { showNotification, useSetAlerts } from "@/lib/alerts";
 import { ToastProvider, useToast } from "@/components/Toast";
@@ -57,33 +54,11 @@ function useHashTab(): [Tab, (t: Tab) => void] {
     window.scrollTo({ top: 0 });
   }];
 }
-const uid = () => crypto.randomUUID();
 const addHour = (hhmm?: string) => {
   if (!hhmm) return undefined;
   const [h, m] = hhmm.split(":").map(Number);
   return `${String((h + 1) % 24).padStart(2, "0")}:${String(m).padStart(2, "0")}`;
 };
-
-function useDemoSquad() {
-  const toast = useToast();
-  const [friends, setFriends] = useState<Friend[]>(() => DEMO_FRIENDS.map((f) => ({ ...f, image: avatarUrl(f.name) })));
-  const [meetup, setMeetup] = usePersistentState<{ lat: number; lng: number } | null>("fb:meetup", null);
-  const [messages, setMessages] = useState<ChatMessage[]>([{ id: "m0", sender: "Sarah", text: "Where is everyone heading?? 🎪", mine: false, at: 0 }]);
-  useEffect(() => {
-    if (!isDemo) return;
-    const t = setInterval(() => setFriends((fs) => fs.map((f) => ({ ...f, lat: f.lat + (Math.random() - 0.5) * 3e-4, lng: f.lng + (Math.random() - 0.5) * 3e-4 }))), 3000);
-    return () => clearInterval(t);
-  }, []);
-  const send = (text: string) => {
-    setMessages((m) => [...m, { id: uid(), sender: "You", text, mine: true, at: Date.now() }]);
-    setTimeout(() => {
-      const f = DEMO_FRIENDS[Math.floor(Math.random() * DEMO_FRIENDS.length)];
-      const replies = ["Omg yes! ⚡️", "On my way! 🏃‍♀️", "Meet at the left speaker?", "Wait for me!!", "This set is gonna be INSANE 🔥"];
-      setMessages((m) => [...m, { id: uid(), sender: f.name, text: replies[Math.floor(Math.random() * replies.length)], mine: false, at: Date.now() }]);
-    }, 1500 + Math.random() * 1500);
-  };
-  return { friends, meetup, setMeetup, messages, send, ping: (f: Friend) => toast(`👋 Pinged ${f.name}! (demo)`), memberCount: friends.length + 1 };
-}
 
 function App() {
   const toast = useToast();
@@ -91,10 +66,9 @@ function App() {
   const { artists, addArtists } = useLineup(userId);
   const { favorites, toggle: toggleFavorite } = useFavorites(userId);
   const live = useSquad(userId, toast);
-  const demo = useDemoSquad();
-  const squadLive = !isDemo && !!live.squad;
-  const friends = squadLive ? live.friends : isDemo ? demo.friends : [];
-  const meetup = squadLive ? live.meetup : isDemo ? demo.meetup : null;
+  const squadLive = !!live.squad;
+  const friends = squadLive ? live.friends : [];
+  const meetup = squadLive ? live.meetup : null;
 
   const [scan, setScan] = useState<{ status: string; details: string } | null>(null);
   const [review, setReview] = useState<{ source: string; items: ParsedArtist[] } | null>(null);
@@ -102,7 +76,7 @@ function App() {
   const fileInput = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
-    if (authError) toast(`Offline mode: ${authError}`, 6000);
+    if (authError) toast(`Offline: changes stay on this device (${authError})`, 6000);
   }, [authError, toast]);
 
   // Invite links: ?join=CODE
@@ -112,7 +86,8 @@ function App() {
     const code = new URLSearchParams(location.search).get("join");
     if (!code || !userId || squad || handledInvite.current) return;
     handledInvite.current = true;
-    history.replaceState(null, "", location.pathname);
+    history.replaceState(null, "", `${location.pathname}#groups`);
+    window.dispatchEvent(new HashChangeEvent("hashchange"));
     const n = name || window.prompt("You've been invited to a squad! What's your name?")?.trim();
     if (!n) return;
     if (!name) setName(n.slice(0, 40));
@@ -233,10 +208,10 @@ function App() {
             active={tab === "groups"}
             friends={friends}
             meetup={meetup}
-            onSetMeetup={squadLive ? live.setMeetup : isDemo ? demo.setMeetup : () => toast("Join a squad to share a meetup pin.")}
-            onPing={squadLive ? live.ping : demo.ping}
+            onSetMeetup={squadLive ? live.setMeetup : () => toast("Join a squad to share a meetup pin.")}
+            onPing={live.ping}
           >
-            <SquadPanel demo={isDemo} {...live} />
+            <SquadPanel {...live} />
           </FriendFinder>
         </div>
         <div hidden={tab !== "calendar"}>
@@ -253,16 +228,16 @@ function App() {
           />
         </div>
         <div hidden={tab !== "feed"}>
-          <Feed userId={userId} artists={artists} active={tab === "feed"} />
+          <Feed userId={userId} active={tab === "feed"} />
         </div>
         <div hidden={tab !== "messages"}>
-          {isDemo || squadLive ? (
+          {squadLive ? (
             <Chat
               inline
               active={tab === "messages"}
-              messages={squadLive ? live.messages : demo.messages}
-              onSend={squadLive ? live.send : demo.send}
-              memberCount={squadLive ? live.memberCount : demo.memberCount}
+              messages={live.messages}
+              onSend={live.send}
+              memberCount={live.memberCount}
             />
           ) : (
             <section className="section">

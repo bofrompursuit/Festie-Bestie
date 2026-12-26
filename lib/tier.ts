@@ -1,16 +1,15 @@
 "use client";
 import { useEffect, useState } from "react";
-import { supabase } from "./supabase";
+import { api } from "./api";
 
 export type Tier = "free" | "vip" | "mod" | "official" | "artist";
 
-/** Membership tier from profiles.tier (server-controlled; users can't self-upgrade). Demo/offline => free. */
+/** Membership tier (server-controlled; there is no API to self-upgrade). Offline => free. */
 export function useTier(userId: string | null): Tier {
   const [tier, setTier] = useState<Tier>("free");
   useEffect(() => {
-    if (!supabase || !userId) return;
-    supabase.from("profiles").select("tier").eq("id", userId).maybeSingle()
-      .then(({ data }) => data?.tier && setTier(data.tier as Tier));
+    if (!userId) return;
+    api<{ tier: Tier }>("me").then((u) => setTier(u.tier), () => {});
   }, [userId]);
   return tier;
 }

@@ -4,7 +4,6 @@ import type { Squad } from "@/lib/squad";
 import { useToast } from "./Toast";
 
 type Props = {
-  demo: boolean;
   squad: Squad | null;
   name: string;
   setName: (n: string) => void;
@@ -27,10 +26,6 @@ export function SquadPanel(p: Props) {
     await fn();
     setBusy(false);
   };
-
-  if (p.demo) {
-    return <p className="squad-panel squad-note">Demo mode: friends below are simulated. Connect Supabase to share live locations with your squad.</p>;
-  }
 
   if (!p.squad) {
     return (
