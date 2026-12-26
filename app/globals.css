@@ -1507,3 +1507,8 @@ body { min-height: 100dvh; }
   .map-container { height: calc(100dvh - 4rem); }
   .chat-panel { height: calc(100dvh - 3rem); }
 }
+
+/* ===== v0.12: Duo status pill (person + time + Wi-Fi/battery ring) ends ~160px down — start the rail below it ===== */
+@media (orientation: portrait) {
+  :root { --status-clear: calc(min(env(safe-area-inset-right), 1px) * 172); }
+}
