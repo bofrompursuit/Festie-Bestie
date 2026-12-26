@@ -1,11 +1,37 @@
 // Cloudflare Pages Function: Festie Bestie API on D1 (free tier).
 // Auth: anonymous device accounts. POST /api/v1/session -> { userId, token }; then `Authorization: Bearer <token>`.
 // Token = "<userId>.<secret>"; only SHA-256(secret) is stored.
+import { parseEventPage } from "../../../lib/eventMeta";
+import { htmlToText } from "../../../lib/htmlToText";
+
+const blockedHost = (h: string) => /^(localhost|127\.|10\.|192\.168\.|169\.254\.|0\.|\[?::1\]?$|172\.(1[6-9]|2\d|3[01])\.)/i.test(h) || h.endsWith(".local") || h.endsWith(".internal");
+
+/** Page HTML via Nimble Extract (handles JS-heavy / bot-protected ticket sites), else a direct fetch. */
+async function fetchPage(url: string, key?: string): Promise<{ html: string; text: string } | null> {
+  if (key) {
+    try {
+      const r = await fetch("https://api.nimbleway.com/v2/extract", {
+        method: "POST",
+        headers: { authorization: `Bearer ${key}`, "content-type": "application/json" },
+        body: JSON.stringify({ url, formats: ["html", "markdown"], country: "US" }),
+        signal: AbortSignal.timeout(25_000),
+      });
+      if (r.ok) {
+        const d = (await r.json()) as { status?: string; data?: { html?: string; markdown?: string } };
+        if (d.data?.html) return { html: d.data.html, text: d.data.markdown ?? "" };
+      } else console.warn("[preview] nimble extract", r.status);
+    } catch (e) { console.warn("[preview] nimble", (e as Error).message); }
+  }
+  const r = await fetch(url, { headers: { "user-agent": "Mozilla/5.0 (compatible; FestieBestie/1.0)", accept: "text/html" }, redirect: "follow", signal: AbortSignal.timeout(8000) });
+  if (!r.ok || !(r.headers.get("content-type") ?? "").includes("html")) return null;
+  const html = (await r.text()).slice(0, 2_000_000);
+  return { html, text: "" };
+}
 
 type D1Value = string | number | null;
 interface D1Stmt { bind(...v: D1Value[]): D1Stmt; first<T>(): Promise<T | null>; all<T>(): Promise<{ results: T[] }>; run(): Promise<unknown> }
 interface D1 { prepare(sql: string): D1Stmt; batch(s: D1Stmt[]): Promise<unknown> }
-type Env = { DB: D1 };
+type Env = { DB: D1; NIMBLE_API_KEY?: string };
 type Ctx = { request: Request; env: Env; params: { path?: string[] } };
 
 const json = (body: unknown, status = 200) =>
@@ -138,7 +164,7 @@ export const onRequest = async ({ request, env, params }: Ctx): Promise<Response
       const [mine, homies, events] = await Promise.all([
         db.prepare("SELECT festival_id FROM going WHERE user_id = ?").bind(me.id).all<{ festival_id: string }>(),
         db.prepare(`SELECT g.festival_id, u.name FROM going g JOIN users u ON u.id = g.user_id WHERE g.user_id IN (${mates}) ORDER BY g.created_at`).bind(me.id).all<{ festival_id: string; name: string }>(),
-        db.prepare(`SELECT id, name, city, region, genre, date, created_by FROM events WHERE created_by = ?1 OR created_by IN (${mates}) ORDER BY COALESCE(date, '9999') LIMIT 200`).bind(me.id).all(),
+        db.prepare(`SELECT id, name, city, region, genre, date, image, created_by FROM events WHERE created_by = ?1 OR created_by IN (${mates}) ORDER BY COALESCE(date, '9999') LIMIT 200`).bind(me.id).all(),
       ]);
       const h: Record<string, string[]> = {};
       for (const r of homies.results) (h[r.festival_id] ??= []).push(r.name || "Festie");
@@ -153,6 +179,16 @@ export const onRequest = async ({ request, env, params }: Ctx): Promise<Response
       await db.prepare("DELETE FROM going WHERE user_id = ? AND festival_id = ?").bind(me.id, go[1]).run();
       return json({ ok: true });
     }
+    if (path === "events/preview" && m === "POST") {
+      let url: URL;
+      try { url = new URL(str(body.url, 2000)); } catch { return bad("That doesn’t look like a link."); }
+      if (!/^https?:$/.test(url.protocol) || blockedHost(url.hostname)) return bad("That link isn’t allowed.");
+      const recent = await db.prepare("SELECT COUNT(*) AS n FROM events WHERE created_by = ? AND created_at > ?").bind(me.id, now() - 60_000).first<{ n: number }>();
+      if ((recent?.n ?? 0) >= 10) return bad("Slow down a little 🙂", 429);
+      const page = await fetchPage(url.toString(), env.NIMBLE_API_KEY).catch(() => null);
+      if (!page) return bad("Couldn’t open that page. Try another link or fill the details in.", 422);
+      return json({ ...parseEventPage(page.html, url.toString(), page.text || htmlToText(page.html).slice(0, 20000)), url: url.toString() });
+    }
     if (path === "events" && m === "POST") {
       const name = str(body.name, 80);
       if (!name) return bad("Give your event a name.");
@@ -164,11 +200,12 @@ export const onRequest = async ({ request, env, params }: Ctx): Promise<Response
         region: regions.includes(String(body.region)) ? String(body.region) : "Other",
         genre: genres.includes(String(body.genre)) ? String(body.genre) : "Multi-genre",
         date: typeof body.date === "string" && /^\d{4}-\d{2}-\d{2}$/.test(body.date) ? body.date : null,
+        image: typeof body.image === "string" && /^https:\/\/\S{8,490}$/.test(body.image) ? body.image : null,
         created_by: me.id,
       };
       const t = now();
       await db.batch([
-        db.prepare("INSERT INTO events (id, name, city, region, genre, date, created_by, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?)").bind(ev.id, ev.name, ev.city, ev.region, ev.genre, ev.date, me.id, t),
+        db.prepare("INSERT INTO events (id, name, city, region, genre, date, image, created_by, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)").bind(ev.id, ev.name, ev.city, ev.region, ev.genre, ev.date, ev.image, me.id, t),
         db.prepare("INSERT OR IGNORE INTO going (user_id, festival_id, created_at) VALUES (?, ?, ?)").bind(me.id, ev.id, t),
       ]);
       return json(ev);

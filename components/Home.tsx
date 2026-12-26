@@ -1,11 +1,11 @@
 "use client";
 /* eslint-disable @next/next/no-img-element */
 import { useEffect, useMemo, useState } from "react";
-import { Check, ChevronLeft, ChevronRight, Flame, History, MapPin, Plus, Search, Sparkles, Star, Trash2, X } from "lucide-react";
+import { Check, ChevronLeft, ChevronRight, Flame, History, Link2, MapPin, Plus, Search, Sparkles, Star, Trash2, X } from "lucide-react";
 import { FESTIVALS, GENRES, REGIONS, type Festival, type Genre, type Region } from "@/lib/festivals";
 import { avatarUrl } from "@/lib/geo";
 import { usePersistentState } from "@/lib/storage";
-import type { NewEvent } from "@/lib/going";
+import type { EventPreview, NewEvent } from "@/lib/going";
 import { Thumb } from "./Thumb";
 
 type Going = {
@@ -15,12 +15,40 @@ type Going = {
   toggle: (id: string) => void;
   addEvent: (e: NewEvent) => Promise<unknown>;
   removeEvent: (id: string) => void;
+  preview: (url: string) => Promise<EventPreview>;
 };
 
-function AddEvent({ onAdd, onClose }: { onAdd: Going["addEvent"]; onClose: () => void }) {
+function AddEvent({ onAdd, onPreview, onClose }: { onAdd: Going["addEvent"]; onPreview: Going["preview"]; onClose: () => void }) {
   const [f, setF] = useState<NewEvent>({ name: "", city: "", date: "", genre: "Multi-genre", region: "USA" });
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState<string | null>(null);
+  const [link, setLink] = useState("");
+  const [reading, setReading] = useState(false);
+  const fromLink = async () => {
+    const url = link.trim();
+    if (!/^https?:\/\/\S+\.\S+/.test(url)) return setErr("Paste a full link, starting with https://");
+    setErr(null);
+    setReading(true);
+    try {
+      const p = await onPreview(url);
+      const next: NewEvent = {
+        name: p.name, city: p.city, date: p.date ?? "", image: p.image,
+        genre: (GENRES as string[]).includes(p.genre) ? (p.genre as Genre) : "Multi-genre",
+        region: ([...REGIONS, "Other"] as string[]).includes(p.region) ? (p.region as Region) : "Other",
+      };
+      setF(next);
+      const past = !!next.date && next.date < new Date().toLocaleDateString("en-CA");
+      if (next.name && next.date && !past) {
+        await onAdd(next);
+        onClose();
+      } else if (past) setErr(`That page still shows ${next.date}, which has passed. Set the new date below, then tap Add.`);
+      else setErr(`Found ${next.name ? `“${next.name}”` : "the page"} but not ${next.name ? "the date" : "the event name"}. Check the details below, then tap Add.`);
+    } catch (x) {
+      setErr((x as Error).message);
+    } finally {
+      setReading(false);
+    }
+  };
   const set = <K extends keyof NewEvent>(k: K, v: NewEvent[K]) => setF((x) => ({ ...x, [k]: v }));
   const submit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -41,6 +69,13 @@ function AddEvent({ onAdd, onClose }: { onAdd: Going["addEvent"]; onClose: () =>
         <strong>Add an event you’re going to</strong>
         <button type="button" className="icon-btn" onClick={onClose} aria-label="Close"><X size={16} /></button>
       </div>
+      <div className="add-event-link">
+        <Link2 size={16} />
+        <input type="url" inputMode="url" placeholder="Paste the event or ticket link" value={link} onChange={(e) => setLink(e.target.value)}
+          onKeyDown={(e) => e.key === "Enter" && (e.preventDefault(), fromLink())} aria-label="Event link" />
+        <button type="button" className="cta-btn" disabled={reading || !link.trim()} onClick={fromLink}>{reading ? "Reading…" : "Add from link"}</button>
+      </div>
+      <small className="add-event-or">or fill it in yourself</small>
       <input required maxLength={80} placeholder="Event name (e.g. Lovers & Friends)" value={f.name} onChange={(e) => set("name", e.target.value)} aria-label="Event name" />
       <div className="add-event-row">
         <input maxLength={80} placeholder="City" value={f.city} onChange={(e) => set("city", e.target.value)} aria-label="City" />
@@ -121,7 +156,7 @@ export function Home({ onOpen, going }: { onOpen: (f: Festival) => void; going: 
       </label>
 
       {adding
-        ? <AddEvent onAdd={going.addEvent} onClose={() => setAdding(false)} />
+        ? <AddEvent onAdd={going.addEvent} onPreview={going.preview} onClose={() => setAdding(false)} />
         : <button className="chip add-event-btn" onClick={() => setAdding(true)}><Plus size={15} /> Add an event you’re going to</button>}
 
       <div className="home-filter">
@@ -164,7 +199,7 @@ export function Home({ onOpen, going }: { onOpen: (f: Festival) => void; going: 
           return (
             <article key={x.id} className={isGoing ? "fest-card going" : "fest-card"}>
               <button className="fest-open" onClick={() => onOpen(x)} aria-label={`Open ${x.name}`}>
-                <Thumb kind="festival" name={x.wiki ?? x.name} genre={x.genre} />
+                <Thumb kind="festival" name={x.wiki ?? x.name} genre={x.genre} src={x.image} />
               </button>
               <div className="fest-body">
                 <strong>{x.name}</strong>

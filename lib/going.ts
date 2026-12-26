@@ -3,9 +3,10 @@ import { useCallback, useEffect, useState } from "react";
 import { api } from "./api";
 import type { Festival, Genre, Region } from "./festivals";
 
-type EventRow = { id: string; name: string; city: string; region: string; genre: string; date: string | null; created_by: string };
+type EventRow = { id: string; name: string; city: string; region: string; genre: string; date: string | null; image: string | null; created_by: string };
 type GoingState = { mine: string[]; homies: Record<string, string[]>; events: EventRow[] };
-export type NewEvent = { name: string; city: string; date: string; genre: Genre; region: Region | "Other" };
+export type NewEvent = { name: string; city: string; date: string; genre: Genre; region: Region | "Other"; image?: string | null };
+export type EventPreview = { name: string; city: string; date: string | null; genre: string; region: string; image: string | null; url: string };
 
 const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
 export const eventToFestival = (e: EventRow, me: string | null): Festival & { mineEvent?: boolean } => {
@@ -13,7 +14,7 @@ export const eventToFestival = (e: EventRow, me: string | null): Festival & { mi
   return {
     id: e.id, name: e.name, city: e.city || "Location TBA", region: e.region as Region, genre: e.genre as Genre,
     when: d ? d.toLocaleDateString([], { month: "short", day: "numeric", year: "numeric" }) : "Date TBA",
-    month: d ? d.getMonth() + 1 : 13, date: e.date ?? undefined, mineEvent: e.created_by === me,
+    month: d ? d.getMonth() + 1 : 13, date: e.date ?? undefined, image: e.image ?? undefined, mineEvent: e.created_by === me,
   };
 };
 export { MONTHS };
@@ -44,10 +45,12 @@ export function useGoing(userId: string | null, notify: (m: string) => void) {
     return ev;
   }, []);
 
+  const preview = useCallback((url: string) => api<EventPreview>("events/preview", { method: "POST", body: { url } }), []);
+
   const removeEvent = useCallback((id: string) => {
     setState((s) => ({ ...s, mine: s.mine.filter((x) => x !== id), events: s.events.filter((x) => x.id !== id) }));
     api(`events/${id}`, { method: "DELETE" }).catch(refresh);
   }, [refresh]);
 
-  return { ...state, toggle, addEvent, removeEvent, events: state.events.map((e) => eventToFestival(e, userId)) };
+  return { ...state, toggle, addEvent, removeEvent, preview, events: state.events.map((e) => eventToFestival(e, userId)) };
 }
