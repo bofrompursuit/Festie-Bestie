@@ -1,7 +1,9 @@
-// GET /api/img?q=<name>&kind=artist|festival -> 302 to a public Wikipedia/Wikimedia Commons photo, or 404 (client falls back to art).
-// Lookups are cached in D1 (images) so each name hits Wikipedia at most once a week.
+// GET /api/img?q=<name>&kind=artist|festival -> 302 to a photo, or 404 (client falls back to generated art).
+// 1) Nimble search (news + web, needs NIMBLE_API_KEY secret) -> the top pages' og:image preview photo.
+// 2) Fallback: Wikipedia / Wikimedia Commons lead image.
+// Lookups are cached in D1 (images) so each name is searched at most once a week.
 type D1Stmt = { bind(...v: (string | number | null)[]): D1Stmt; first<T>(): Promise<T | null>; run(): Promise<unknown> };
-type Env = { DB?: { prepare(sql: string): D1Stmt } };
+type Env = { DB?: { prepare(sql: string): D1Stmt }; NIMBLE_API_KEY?: string };
 
 const UA = "FestieBestie/1.0 (https://festie-bestie.pages.dev)";
 const MUSIC = /music|musician|singer|rapper|band|disc jockey|\bdj\b|producer|duo|group|songwriter|record|artist|festival|composer|trio|rock|pop|hip hop|electronic|rap/i;
@@ -19,6 +21,56 @@ async function wiki(params: Record<string, string>): Promise<Page[]> {
   if (!r.ok) return [];
   const d = (await r.json()) as { query?: { pages?: Page[] } };
   return (d.query?.pages ?? []).sort((a, b) => (a.index ?? 0) - (b.index ?? 0));
+}
+
+const BAD_IMG = /logo|icon|sprite|placeholder|default|avatar|favicon|blank|1x1|pixel|\.svg(\?|$)/i;
+/** Pull the og:image / twitter:image from a page (first 300 KB only). */
+async function pageImage(url: string): Promise<string | null> {
+  const r = await fetch(url, { headers: { "user-agent": UA, accept: "text/html" }, redirect: "follow", signal: AbortSignal.timeout(4000) });
+  if (!r.ok || !(r.headers.get("content-type") ?? "").includes("html") || !r.body) return null;
+  const reader = r.body.getReader();
+  let html = "";
+  while (html.length < 300_000) {
+    const { done, value } = await reader.read();
+    if (done) break;
+    html += new TextDecoder().decode(value);
+    if (/<\/head>/i.test(html)) break;
+  }
+  reader.cancel().catch(() => {});
+  for (const prop of ["og:image:secure_url", "og:image", "twitter:image"]) {
+    const m = html.match(new RegExp(`<meta[^>]+(?:property|name)=["']${prop}["'][^>]*content=["']([^"']+)`, "i"))
+      ?? html.match(new RegExp(`<meta[^>]+content=["']([^"']+)["'][^>]*(?:property|name)=["']${prop}["']`, "i"));
+    if (m) {
+      const img = new URL(m[1].replace(/&amp;/g, "&"), url).toString();
+      if (img.startsWith("https://") && !BAD_IMG.test(img)) return img;
+    }
+  }
+  return null;
+}
+
+/** Nimble search (news first, then web) -> first result page with a usable preview photo. */
+async function nimble(q: string, kind: string, key: string): Promise<{ title: string; url: string } | null> {
+  const full = norm(q), want = full.replace(/ /g, "");
+  for (const focus of ["news", "general"]) {
+    const r = await fetch("https://api.nimbleway.com/v2/search", {
+      method: "POST",
+      headers: { authorization: `Bearer ${key}`, "content-type": "application/json" },
+      body: JSON.stringify({ query: kind === "festival" ? `${q} music festival` : `${q} musician`, focus, search_depth: "lite", max_results: 6, safe_search: "strict", country: "US", locale: "en" }),
+      signal: AbortSignal.timeout(8000),
+    });
+    if (!r.ok) {
+      console.warn("[img] nimble", r.status);
+      return null;
+    }
+    const { results = [] } = (await r.json()) as { results?: { title: string; url: string; description: string }[] };
+    // Only pages whose title is about this exact name; prefer photos whose file name mentions it.
+    const relevant = results.filter((x) => norm(x.title).includes(full)).slice(0, 4);
+    const imgs = await Promise.all(relevant.map((x) => pageImage(x.url).catch(() => null)));
+    const named = imgs.findIndex((u) => u && norm(decodeURIComponent(u)).replace(/ /g, "").includes(want));
+    const i = named >= 0 ? named : imgs.findIndex(Boolean);
+    if (i >= 0) return { title: relevant[i].url, url: imgs[i]! };
+  }
+  return null;
 }
 
 async function lookup(q: string, kind: string) {
@@ -41,9 +93,18 @@ export const onRequestGet = async ({ request, env }: { request: Request; env: En
   const db = env.DB;
   const hit = db ? await db.prepare("SELECT url, checked_at FROM images WHERE key = ?").bind(key).first<{ url: string | null; checked_at: number }>() : null;
   if (hit && (hit.url || Date.now() - hit.checked_at < WEEK)) return hit.url ? go(hit.url) : none();
-  let page: Page | undefined;
-  try { page = await lookup(q, kind); } catch { return none(); }
-  const url = page?.thumbnail?.source ?? null;
-  if (db) await db.prepare("INSERT OR REPLACE INTO images (key, url, page, checked_at) VALUES (?, ?, ?, ?)").bind(key, url, page?.title ?? null, Date.now()).run();
+  let url: string | null = null, source: string | null = null;
+  try {
+    const n = env.NIMBLE_API_KEY ? await nimble(q, kind, env.NIMBLE_API_KEY) : null;
+    if (n) ({ url, title: source } = n);
+    else {
+      const page = await lookup(q, kind);
+      url = page?.thumbnail?.source ?? null;
+      source = page?.title ?? null;
+    }
+  } catch {
+    return none();
+  }
+  if (db) await db.prepare("INSERT OR REPLACE INTO images (key, url, page, checked_at) VALUES (?, ?, ?, ?)").bind(key, url, source, Date.now()).run();
   return url ? go(url) : none();
 };
