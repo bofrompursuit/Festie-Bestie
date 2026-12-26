@@ -29,6 +29,12 @@ export function StandBy({ pinned, date, meetupSet }: { pinned: Artist[]; date: s
 
   return (
     <div className="standby" role="region" aria-label="StandBy glance">
+      <div className="sb-brand">
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img className="sb-icon" src="/apple-touch-icon.png" alt="" width={40} height={40} />
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img className="sb-wordmark" src="/brand/logo.png" alt="Festie Bestie" width={720} height={275} />
+      </div>
       <div className="sb-clock">
         <time>{now.toLocaleTimeString([], { hour: "numeric", minute: "2-digit" }).replace(/\s?[AP]M/i, "")}</time>
         <span>{now.toLocaleDateString([], { weekday: "short", month: "short", day: "numeric" })}</span>
@@ -36,7 +42,7 @@ export function StandBy({ pinned, date, meetupSet }: { pinned: Artist[]; date: s
       <div className="sb-info">
         {live && (<><small className="sb-live">● NOW PLAYING</small><strong>{live.name}</strong><span>{live.stage ?? ""} · until {formatTime(live.end)}</span></>)}
         {!live && next && (<><small>UP NEXT{inMin != null ? ` · ${inMin} MIN` : ""}</small><strong>{next.name}</strong><span>{formatTime(next.start)}{next.stage ? ` · ${next.stage}` : ""}</span></>)}
-        {!live && !next && (<><small>FESTIE BESTIE</small><strong>No sets pinned</strong><span>Open the app to build your day</span></>)}
+        {!live && !next && (<><small>YOUR DAY</small><strong>No sets pinned</strong><span>Open the app to build your day</span></>)}
         {meetupSet && <span className="sb-meet">📍 Meetup pin is set</span>}
       </div>
       <button className="sb-exit" onClick={() => setDismissed(true)}>Open app</button>

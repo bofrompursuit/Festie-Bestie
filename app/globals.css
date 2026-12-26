@@ -1325,3 +1325,59 @@ body { min-height: 100dvh; }
   .artist-grid { grid-template-columns: 1fr 1fr; gap: .5rem; }
 }
 @media (forced-colors: active) { .tabbar button.active, .segmented button.on { outline: 2px solid CanvasText; } }
+
+/* ===== v0.7: rail placement fix + right-hand rail for foldables / Duo ===== */
+/* Fix: safe-area padding rule had overridden the rail clearance on ≥721px screens */
+@media (min-width: 721px) {
+  .container { padding-left: calc(var(--rail-w) + max(clamp(1.5rem, 4vw, 3rem), env(safe-area-inset-left))); }
+}
+
+/* Foldable / tablet portrait, dual-screen spanning, and phone landscape: rail on the RIGHT (thumb side) */
+@media (min-width: 721px) and (max-width: 1180px) and (orientation: portrait),
+       (horizontal-viewport-segments: 2),
+       (orientation: landscape) and (max-height: 500px) {
+  .tabbar {
+    left: auto !important; right: 0;
+    width: calc(var(--rail-w) + env(safe-area-inset-right)) !important;
+    padding-left: 0 !important; padding-right: env(safe-area-inset-right) !important;
+    border-right: 0 !important; border-left: 1px solid var(--border);
+  }
+  .container {
+    padding-left: max(clamp(1rem, 4vw, 2rem), env(safe-area-inset-left)) !important;
+    padding-right: calc(var(--rail-w) + env(safe-area-inset-right) + clamp(1rem, 3vw, 2rem)) !important;
+    max-width: none;
+  }
+  .theme-btn { left: auto !important; right: calc(20px + env(safe-area-inset-right)) !important; }
+  .demo-badge { right: calc(var(--rail-w) + env(safe-area-inset-right) + .75rem) !important; left: auto; }
+  .tab-badge { right: -4px; left: auto; }
+}
+@media (orientation: landscape) and (max-height: 500px) { :root { --rail-w: 64px; } }
+
+/* Spanning a hinge with the right rail: keep columns clear of both the fold and the rail */
+@media (horizontal-viewport-segments: 2) {
+  main.container > div:not([hidden]) {
+    grid-template-columns: env(viewport-segment-width 0 0) calc(env(viewport-segment-width 1 0) - var(--rail-w));
+  }
+}
+
+/* StandBy / outer display branding */
+.sb-brand { display: none; }
+@media (orientation: landscape) and (max-height: 430px) and (pointer: coarse), (max-width: 300px), (max-height: 300px) {
+  .standby { grid-template-rows: auto 1fr; }
+  .sb-brand { display: flex; align-items: center; gap: .6rem; grid-column: 1 / -1; align-self: start; }
+  .sb-icon { width: clamp(28px, 10vh, 44px); height: auto; border-radius: 22%; }
+  .sb-wordmark { height: clamp(22px, 9vh, 40px); width: auto; }
+}
+@media (max-width: 300px) {
+  .sb-brand { justify-content: center; flex-direction: column; gap: .4rem; }
+  .sb-wordmark { height: auto; width: min(80vw, 200px); }
+  .sb-icon { display: none; }
+}
+@media (max-height: 240px) { .sb-wordmark { display: none; } .sb-icon { display: block; } }
+@media (max-width: 300px) {
+  .standby { grid-template-rows: auto auto auto auto; align-content: space-evenly; gap: 1rem; }
+  .sb-exit { position: static; justify-self: center; }
+}
+@media (orientation: landscape) and (max-height: 430px) and (pointer: coarse), (max-height: 300px) {
+  .sb-info { padding-bottom: 2.75rem; }
+}
