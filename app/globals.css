@@ -1428,3 +1428,28 @@ body { min-height: 100dvh; }
   .chat-panel { height: calc(100dvh - 52px - 4rem); }
   .chat-widget { bottom: calc(52px + env(safe-area-inset-bottom) + .5rem); }
 }
+
+/* ===== v0.9: right rail clears the Duo status bar (time / battery); tighter edges so content uses the whole screen ===== */
+@media (max-width: 720px) and (orientation: portrait),
+       (min-width: 721px) and (max-width: 1180px) and (orientation: portrait),
+       (min-width: 721px) and (min-height: 501px) and (pointer: coarse),
+       (horizontal-viewport-segments: 2) {
+  :root { --rail-w: 60px; }
+  .tabbar {
+    padding-top: max(calc(env(safe-area-inset-top) + .5rem), 3.5rem) !important;
+    padding-bottom: calc(56px + env(safe-area-inset-bottom)) !important;
+    justify-content: flex-start !important; gap: .5rem !important;
+  }
+  .rail-mark { margin-bottom: .5rem !important; }
+  .container {
+    padding-top: max(calc(env(safe-area-inset-top) + .25rem), .75rem) !important;
+    padding-left: max(.6rem, env(safe-area-inset-left)) !important;
+    padding-right: calc(var(--rail-w) + env(safe-area-inset-right) + .6rem) !important;
+    max-width: none !important;
+  }
+  .hero-section { margin-left: 0; margin-right: 0; }
+  .demo-badge { top: max(calc(env(safe-area-inset-top) + .25rem), .5rem) !important; right: calc(var(--rail-w) + env(safe-area-inset-right) + .5rem) !important; }
+}
+@media (orientation: landscape) and (max-height: 500px) {
+  .container { padding-left: max(.5rem, env(safe-area-inset-left)) !important; padding-right: max(.5rem, env(safe-area-inset-right)) !important; padding-top: max(.5rem, env(safe-area-inset-top)) !important; }
+}
