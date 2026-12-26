@@ -1,7 +1,12 @@
 "use client";
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 /* eslint-disable @next/next/no-img-element -- static export */
-import { Backpack, CalendarDays, ListMusic, MessageSquare, Tent, type LucideIcon } from "lucide-react";
+import { Backpack, CalendarDays, ListMusic, MessageSquare, Palette, Tent, Users, type LucideIcon } from "lucide-react";
+import { THEMES, DEFAULT_THEME, applyTheme, isVipTier } from "@/lib/themes";
+import { useTier } from "@/lib/tier";
+import { ThemeSheet } from "@/components/ThemeSheet";
+import { Feed } from "@/components/Feed";
+import { CalendarTab } from "@/components/CalendarTab";
 import type { ChatMessage, Friend } from "@/lib/types";
 import { DEMO_FRIENDS } from "@/lib/seed";
 import { usePersistentState } from "@/lib/storage";
@@ -29,10 +34,11 @@ const TABS: readonly { id: string; label: string; Icon: LucideIcon }[] = [
   { id: "lineup", label: "Lineup", Icon: ListMusic },
   { id: "groups", label: "Groups", Icon: Tent },
   { id: "calendar", label: "Calendar", Icon: CalendarDays },
+  { id: "feed", label: "Feed", Icon: Users },
   { id: "messages", label: "Messages", Icon: MessageSquare },
   { id: "guide", label: "Guide", Icon: Backpack },
 ] as const;
-type Tab = "lineup" | "groups" | "calendar" | "messages" | "guide";
+type Tab = "lineup" | "groups" | "calendar" | "feed" | "messages" | "guide";
 
 /** Tab state lives in the URL hash so back/forward and deep links work. */
 function useHashTab(): [Tab, (t: Tab) => void] {
@@ -111,6 +117,11 @@ function App() {
 
   const pinned = artists.filter((a) => favorites.includes(a.id));
   const [tab, setTab] = useHashTab();
+  const tier = useTier(userId);
+  const [theme, setTheme] = usePersistentState("fb:theme", DEFAULT_THEME);
+  const [themeOpen, setThemeOpen] = useState(false);
+  const allowed = THEMES.find((t) => t.id === theme && (t.free || isVipTier(tier)))?.id ?? DEFAULT_THEME;
+  useEffect(() => applyTheme(allowed), [allowed]);
   const [savedDate, setDate] = usePersistentState("fb:date", "");
   const [today] = useState(() => new Date().toLocaleDateString("en-CA"));
   const date = savedDate || today;
@@ -182,6 +193,9 @@ function App() {
         <a href="#lineup" className="logo" aria-label="Festie Bestie home">
           <img src="/brand/logo.png" alt="Festie Bestie" width={720} height={275} />
         </a>
+        <button className="theme-btn" onClick={() => setThemeOpen(true)} aria-label="Choose theme" title="Theme">
+          <Palette size={20} />
+        </button>
         {isDemo && <span className="demo-badge" title="No backend configured: data stays on this device">DEMO</span>}
         <nav className="tabbar" aria-label="Sections">
           <img className="rail-mark" src="/brand/mark-96.png" alt="" width={44} height={44} />
@@ -219,8 +233,20 @@ function App() {
           </FriendFinder>
         </div>
         <div hidden={tab !== "calendar"}>
-          <Favorites pinned={pinned} onToggle={toggleFavorite} date={date} />
-          <Schedule pinned={pinned} onEnableAlerts={enableAlerts} alertsOn={alertsOn} date={date} setDate={setDate} />
+          <CalendarTab
+            pinned={pinned}
+            date={date}
+            setDate={setDate}
+            schedule={
+              <>
+                <Favorites pinned={pinned} onToggle={toggleFavorite} date={date} />
+                <Schedule pinned={pinned} onEnableAlerts={enableAlerts} alertsOn={alertsOn} date={date} setDate={setDate} />
+              </>
+            }
+          />
+        </div>
+        <div hidden={tab !== "feed"}>
+          <Feed userId={userId} artists={artists} active={tab === "feed"} />
         </div>
         <div hidden={tab !== "messages"}>
           {isDemo || squadLive ? (
@@ -246,6 +272,7 @@ function App() {
       <input ref={fileInput} type="file" accept="image/*" hidden onChange={onPoster} />
       {scan && <ScanModal {...scan} />}
       {review && <ImportReview {...review} onConfirm={confirmImport} onCancel={() => setReview(null)} />}
+      {themeOpen && <ThemeSheet current={allowed} tier={tier} onPick={setTheme} onClose={() => setThemeOpen(false)} />}
       {watch && <WatchOverlay {...watch} onClose={() => setWatch(null)} />}
     </>
   );
