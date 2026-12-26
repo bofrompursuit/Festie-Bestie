@@ -1,6 +1,6 @@
 "use client";
 /* eslint-disable @next/next/no-img-element */
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import type { Map as MLMap, Marker } from "maplibre-gl";
 import "maplibre-gl/dist/maplibre-gl.css";
 import type { Friend } from "@/lib/types";
@@ -14,9 +14,10 @@ type Props = {
   meetup: { lat: number; lng: number } | null;
   onSetMeetup: (p: { lat: number; lng: number }) => void;
   onPing: (f: Friend) => void;
+  children?: ReactNode;
 };
 
-export function FriendFinder({ friends, meetup, onSetMeetup, onPing }: Props) {
+export function FriendFinder({ friends, meetup, onSetMeetup, onPing, children }: Props) {
   const toast = useToast();
   const el = useRef<HTMLDivElement>(null);
   const map = useRef<MLMap | null>(null);
@@ -102,7 +103,7 @@ export function FriendFinder({ friends, meetup, onSetMeetup, onPing }: Props) {
     if (!map.current) return toast("Map is still loading…");
     const c = map.current.getCenter();
     onSetMeetup({ lat: c.lat, lng: c.lng });
-    toast("📍 Meetup point set at map center! Notifying squad…", 3000);
+    toast("📍 Meetup point set at map center!", 3000);
   };
 
   const live = selected ? friends.find((f) => f.id === selected.id) ?? selected : null;
@@ -116,6 +117,7 @@ export function FriendFinder({ friends, meetup, onSetMeetup, onPing }: Props) {
           <div className="live-indicator"><span className="dot" /> LIVE LOCATION SHARING</div>
         </div>
       </div>
+      {children}
       <div className="map-container" ref={el}>
         {mapError && <p className="empty-state">Map couldn’t load. Check your connection.</p>}
       </div>

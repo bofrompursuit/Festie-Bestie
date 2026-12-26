@@ -962,3 +962,19 @@ button.friend-pin { padding: 0; background: none; border: 0; cursor: pointer; }
 :focus-visible { outline: 2px solid var(--accent-blue); outline-offset: 2px; }
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation-duration: .01ms !important; transition-duration: .01ms !important; scroll-behavior: auto !important; } }
 .demo-badge { font-size: .65rem; font-weight: 700; letter-spacing: .1em; padding: .2rem .5rem; border-radius: 999px; border: 1px solid var(--accent-blue); color: var(--accent-blue); }
+.squad-panel { display: flex; flex-wrap: wrap; align-items: center; gap: .6rem; margin-bottom: 1rem; padding: .8rem 1rem; border-radius: 16px; background: var(--card-bg); border: 1px solid rgba(255,255,255,.1); }
+.squad-panel input[type="text"] { flex: 1 1 140px; min-width: 0; }
+.squad-panel .code-input { flex: 0 1 110px; letter-spacing: .15em; text-transform: uppercase; }
+.squad-note { color: var(--text-secondary); font-size: .9rem; }
+.squad-or { color: var(--text-secondary); font-size: .85rem; }
+.squad-code { font-family: ui-monospace, monospace; color: var(--accent-blue); }
+.squad-online { color: #4cd964; font-size: .85rem; }
+.squad-error { width: 100%; color: var(--accent-pink); font-size: .85rem; }
+.share-toggle { display: flex; gap: .4rem; align-items: center; cursor: pointer; font-size: .9rem; }
+.link-btn { background: none; border: 0; color: var(--text-secondary); text-decoration: underline; cursor: pointer; font: inherit; }
+.action-btn:disabled, .cta-btn:disabled { opacity: .45; cursor: not-allowed; }
+.review-content { max-width: 420px; width: 92vw; text-align: left; }
+.review-hint { color: var(--text-secondary); font-size: .85rem; margin: .3rem 0 .8rem; }
+.review-list { list-style: none; max-height: 50vh; overflow: auto; display: grid; gap: .4rem; }
+.review-list label { display: flex; gap: .5rem; align-items: center; cursor: pointer; }
+.review-actions { display: flex; justify-content: flex-end; gap: 1rem; align-items: center; margin-top: 1rem; }
