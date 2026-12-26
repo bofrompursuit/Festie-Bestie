@@ -1,39 +1,95 @@
 "use client";
 /* eslint-disable @next/next/no-img-element */
 import { useEffect, useMemo, useState } from "react";
-import { ChevronLeft, ChevronRight, Flame, History, MapPin, Search, Sparkles, Star } from "lucide-react";
+import { Check, ChevronLeft, ChevronRight, Flame, History, MapPin, Plus, Search, Sparkles, Star, Trash2, X } from "lucide-react";
 import { FESTIVALS, GENRES, REGIONS, type Festival, type Genre, type Region } from "@/lib/festivals";
-import { Thumb } from "./Thumb";
 import { avatarUrl } from "@/lib/geo";
 import { usePersistentState } from "@/lib/storage";
+import type { NewEvent } from "@/lib/going";
+import { Thumb } from "./Thumb";
 
-/** Demo: which festivals your homies are going to (replaced by squad data when wired). */
-const HOMIES: Record<string, string[]> = { coachella: ["Sarah", "Mike"], "edc-lv": ["Jess"], lolla: ["Sarah"], "warped-orl": ["Mike", "Jess"] };
+type Going = {
+  mine: string[];
+  homies: Record<string, string[]>;
+  events: (Festival & { mineEvent?: boolean })[];
+  toggle: (id: string) => void;
+  addEvent: (e: NewEvent) => Promise<unknown>;
+  removeEvent: (id: string) => void;
+};
 
-export function Home({ onOpen }: { onOpen: (f: Festival) => void }) {
+function AddEvent({ onAdd, onClose }: { onAdd: Going["addEvent"]; onClose: () => void }) {
+  const [f, setF] = useState<NewEvent>({ name: "", city: "", date: "", genre: "Multi-genre", region: "USA" });
+  const [busy, setBusy] = useState(false);
+  const [err, setErr] = useState<string | null>(null);
+  const set = <K extends keyof NewEvent>(k: K, v: NewEvent[K]) => setF((x) => ({ ...x, [k]: v }));
+  const submit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!f.name.trim()) return setErr("Give your event a name.");
+    setBusy(true);
+    try {
+      await onAdd({ ...f, name: f.name.trim(), city: f.city.trim() });
+      onClose();
+    } catch (x) {
+      setErr((x as Error).message);
+    } finally {
+      setBusy(false);
+    }
+  };
+  return (
+    <form className="add-event" onSubmit={submit}>
+      <div className="add-event-head">
+        <strong>Add an event you’re going to</strong>
+        <button type="button" className="icon-btn" onClick={onClose} aria-label="Close"><X size={16} /></button>
+      </div>
+      <input required maxLength={80} placeholder="Event name (e.g. Lovers & Friends)" value={f.name} onChange={(e) => set("name", e.target.value)} aria-label="Event name" />
+      <div className="add-event-row">
+        <input maxLength={80} placeholder="City" value={f.city} onChange={(e) => set("city", e.target.value)} aria-label="City" />
+        <input type="date" value={f.date} onChange={(e) => set("date", e.target.value)} aria-label="Date" />
+      </div>
+      <div className="add-event-row">
+        <select value={f.genre} onChange={(e) => set("genre", e.target.value as Genre)} aria-label="Genre">
+          {GENRES.map((g) => <option key={g}>{g}</option>)}
+        </select>
+        <select value={f.region} onChange={(e) => set("region", e.target.value as Region)} aria-label="Region">
+          {[...REGIONS, "Other"].map((r) => <option key={r}>{r}</option>)}
+        </select>
+      </div>
+      {err && <p className="squad-error" role="alert">{err}</p>}
+      <button className="cta-btn" disabled={busy}>{busy ? "Adding…" : "Add & mark I’m going"}</button>
+    </form>
+  );
+}
+
+export function Home({ onOpen, going }: { onOpen: (f: Festival) => void; going: Going }) {
   const featured = FESTIVALS.filter((f) => f.featured);
   const [slide, setSlide] = useState(0);
   const [q, setQ] = useState("");
   const [genre, setGenre] = useState<Genre | "All">("All");
   const [region, setRegion] = useState<Region | "All">("All");
-  const [homies, setHomies] = useState(false);
+  const [homiesOnly, setHomiesOnly] = useState(false);
   const [history, setHistory] = useState(false);
+  const [adding, setAdding] = useState(false);
   const [starred, setStarred] = usePersistentState<Genre[]>("fb:genres", []);
   const month = new Date().getMonth() + 1;
+  const { mine, homies } = going;
 
   useEffect(() => {
     const t = setInterval(() => setSlide((s) => (s + 1) % featured.length), 6000);
     return () => clearInterval(t);
   }, [featured.length]);
 
+  const all = useMemo(() => [...going.events, ...FESTIVALS], [going.events]);
   const list = useMemo(() => {
     const needle = q.trim().toLowerCase();
-    return FESTIVALS.filter((f) =>
+    return all.filter((f) =>
       (genre === "All" || f.genre === genre) && (region === "All" || f.region === region) &&
-      (!homies || HOMIES[f.id]) && (!history || f.month < month) &&
-      (!needle || [f.name, f.city, f.genre, ...(HOMIES[f.id] ?? [])].some((s) => s.toLowerCase().includes(needle))),
-    ).sort((a, b) => Number(starred.includes(b.genre)) - Number(starred.includes(a.genre)) || ((a.month - month + 12) % 12) - ((b.month - month + 12) % 12));
-  }, [q, genre, region, homies, history, starred, month]);
+      (!homiesOnly || homies[f.id]?.length) && (!history || f.month < month) &&
+      (!needle || [f.name, f.city, f.genre, ...(homies[f.id] ?? [])].some((s) => s.toLowerCase().includes(needle))),
+    ).sort((a, b) =>
+      Number(mine.includes(b.id)) - Number(mine.includes(a.id)) ||
+      Number(starred.includes(b.genre)) - Number(starred.includes(a.genre)) ||
+      ((a.month - month + 12) % 12) - ((b.month - month + 12) % 12));
+  }, [all, q, genre, region, homiesOnly, history, starred, month, mine, homies]);
 
   const f = featured[slide];
   const toggleStar = (g: Genre) => setStarred(starred.includes(g) ? starred.filter((x) => x !== g) : [...starred, g]);
@@ -64,6 +120,10 @@ export function Home({ onOpen }: { onOpen: (f: Festival) => void }) {
         <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search festivals, artists, friends, locations" />
       </label>
 
+      {adding
+        ? <AddEvent onAdd={going.addEvent} onClose={() => setAdding(false)} />
+        : <button className="chip add-event-btn" onClick={() => setAdding(true)}><Plus size={15} /> Add an event you’re going to</button>}
+
       <div className="home-filter">
         <h3>Genre <small>tap ☆ to personalize your feed</small></h3>
         <div className="chips">
@@ -88,29 +148,46 @@ export function Home({ onOpen }: { onOpen: (f: Festival) => void }) {
         </div>
       </div>
 
-      <button className={homies ? "chip homies on" : "chip homies"} aria-pressed={homies} onClick={() => setHomies(!homies)}>
+      <button className={homiesOnly ? "chip homies on" : "chip homies"} aria-pressed={homiesOnly} onClick={() => setHomiesOnly(!homiesOnly)}>
         <Sparkles size={14} /> Homies only
       </button>
 
       <h2 className="home-title">{history ? "Festival history" : "All festivals"}</h2>
-      {list.length === 0 && <p className="home-empty">No festivals match. Try another filter.</p>}
+      {list.length === 0 && (
+        <p className="home-empty">{homiesOnly ? "None of your squad has marked a festival yet. Start or join a squad in Groups, then tap “I’m going”." : "No festivals match. Try another filter."}</p>
+      )}
       <div className="fest-grid">
-        {list.map((x) => (
-          <button key={x.id} className="fest-card" onClick={() => onOpen(x)}>
-            <Thumb kind="festival" name={x.wiki ?? x.name} genre={x.genre} />
-            <div className="fest-body">
-              <strong>{x.name}</strong>
-              <span><MapPin size={12} /> {x.city} · {x.when}</span>
-              <span className="fest-tags"><em>{x.genre}</em><em>{x.region}</em></span>
-              {HOMIES[x.id] && (
-                <span className="fest-homies">
-                  {HOMIES[x.id].map((n) => <img key={n} src={avatarUrl(n)} alt={n} title={n} />)}
-                  <small>{HOMIES[x.id].join(", ")} going</small>
-                </span>
-              )}
-            </div>
-          </button>
-        ))}
+        {list.map((x) => {
+          const isGoing = mine.includes(x.id);
+          const crew = homies[x.id] ?? [];
+          const own = !!(x as { mineEvent?: boolean }).mineEvent;
+          return (
+            <article key={x.id} className={isGoing ? "fest-card going" : "fest-card"}>
+              <button className="fest-open" onClick={() => onOpen(x)} aria-label={`Open ${x.name}`}>
+                <Thumb kind="festival" name={x.wiki ?? x.name} genre={x.genre} />
+              </button>
+              <div className="fest-body">
+                <strong>{x.name}</strong>
+                <span><MapPin size={12} /> {x.city} · {x.when}</span>
+                <span className="fest-tags"><em>{x.genre}</em>{x.region !== "Other" && <em>{x.region}</em>}{own && <em>Your event</em>}</span>
+                {crew.length > 0 && (
+                  <span className="fest-homies">
+                    {crew.slice(0, 4).map((n, i) => <img key={n + i} src={avatarUrl(n)} alt={n} title={n} />)}
+                    <small>{crew.slice(0, 3).join(", ")}{crew.length > 3 ? ` +${crew.length - 3}` : ""} going</small>
+                  </span>
+                )}
+                <div className="fest-actions">
+                  <button className={isGoing ? "going-btn on" : "going-btn"} aria-pressed={isGoing} onClick={() => going.toggle(x.id)}>
+                    {isGoing ? <><Check size={15} /> I’m going</> : <><Plus size={15} /> I’m going</>}
+                  </button>
+                  {own && (
+                    <button className="icon-btn" aria-label={`Delete ${x.name}`} onClick={() => confirm(`Delete “${x.name}”?`) && going.removeEvent(x.id)}><Trash2 size={15} /></button>
+                  )}
+                </div>
+              </div>
+            </article>
+          );
+        })}
       </div>
 
       <button className="chip history" onClick={() => setHistory(!history)}><History size={14} /> {history ? "Back to all festivals" : "Festival history"}</button>

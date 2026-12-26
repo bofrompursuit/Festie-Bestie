@@ -132,6 +132,56 @@ export const onRequest = async ({ request, env, params }: Ctx): Promise<Response
       return json(results);
     }
 
+    // ---- going + user events ----
+    if (path === "going" && m === "GET") {
+      const mates = `SELECT DISTINCT them.user_id FROM squad_members mine JOIN squad_members them ON them.squad_id = mine.squad_id WHERE mine.user_id = ?1 AND them.user_id != ?1`;
+      const [mine, homies, events] = await Promise.all([
+        db.prepare("SELECT festival_id FROM going WHERE user_id = ?").bind(me.id).all<{ festival_id: string }>(),
+        db.prepare(`SELECT g.festival_id, u.name FROM going g JOIN users u ON u.id = g.user_id WHERE g.user_id IN (${mates}) ORDER BY g.created_at`).bind(me.id).all<{ festival_id: string; name: string }>(),
+        db.prepare(`SELECT id, name, city, region, genre, date, created_by FROM events WHERE created_by = ?1 OR created_by IN (${mates}) ORDER BY COALESCE(date, '9999') LIMIT 200`).bind(me.id).all(),
+      ]);
+      const h: Record<string, string[]> = {};
+      for (const r of homies.results) (h[r.festival_id] ??= []).push(r.name || "Festie");
+      return json({ mine: mine.results.map((r) => r.festival_id), homies: h, events: events.results });
+    }
+    const go = path.match(/^going\/([\w-]{1,64})$/);
+    if (go && m === "PUT") {
+      await db.prepare("INSERT OR IGNORE INTO going (user_id, festival_id, created_at) VALUES (?, ?, ?)").bind(me.id, go[1], now()).run();
+      return json({ ok: true });
+    }
+    if (go && m === "DELETE") {
+      await db.prepare("DELETE FROM going WHERE user_id = ? AND festival_id = ?").bind(me.id, go[1]).run();
+      return json({ ok: true });
+    }
+    if (path === "events" && m === "POST") {
+      const name = str(body.name, 80);
+      if (!name) return bad("Give your event a name.");
+      const count = await db.prepare("SELECT COUNT(*) AS n FROM events WHERE created_by = ?").bind(me.id).first<{ n: number }>();
+      if ((count?.n ?? 0) >= 50) return bad("You can add up to 50 events.", 429);
+      const regions = ["USA", "Canada", "Mexico", "Europe", "Other"], genres = ["EDM", "Rock", "Country", "Hip-Hop", "Multi-genre"];
+      const ev = {
+        id: `e-${uuid()}`, name, city: str(body.city, 80),
+        region: regions.includes(String(body.region)) ? String(body.region) : "Other",
+        genre: genres.includes(String(body.genre)) ? String(body.genre) : "Multi-genre",
+        date: typeof body.date === "string" && /^\d{4}-\d{2}-\d{2}$/.test(body.date) ? body.date : null,
+        created_by: me.id,
+      };
+      const t = now();
+      await db.batch([
+        db.prepare("INSERT INTO events (id, name, city, region, genre, date, created_by, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?)").bind(ev.id, ev.name, ev.city, ev.region, ev.genre, ev.date, me.id, t),
+        db.prepare("INSERT OR IGNORE INTO going (user_id, festival_id, created_at) VALUES (?, ?, ?)").bind(me.id, ev.id, t),
+      ]);
+      return json(ev);
+    }
+    const evDel = path.match(/^events\/(e-[\w-]{36})$/);
+    if (evDel && m === "DELETE") {
+      await db.batch([
+        db.prepare("DELETE FROM events WHERE id = ? AND created_by = ?").bind(evDel[1], me.id),
+        db.prepare("DELETE FROM going WHERE festival_id = ? AND NOT EXISTS (SELECT 1 FROM events WHERE id = ?)").bind(evDel[1], evDel[1]),
+      ]);
+      return json({ ok: true });
+    }
+
     // ---- squads ----
     if (path === "squads" && m === "POST") {
       const id = uuid(), t = now();

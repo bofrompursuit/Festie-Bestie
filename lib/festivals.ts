@@ -1,6 +1,6 @@
 export type Genre = "EDM" | "Rock" | "Country" | "Hip-Hop" | "Multi-genre";
-export type Region = "USA" | "Canada" | "Mexico" | "Europe";
-export type Festival = { id: string; name: string; city: string; region: Region; genre: Genre; when: string; month: number; featured?: string; wiki?: string };
+export type Region = "USA" | "Canada" | "Mexico" | "Europe" | "Other";
+export type Festival = { id: string; name: string; city: string; region: Region; genre: Genre; when: string; month: number; featured?: string; wiki?: string; date?: string };
 
 export const GENRES: Genre[] = ["EDM", "Rock", "Country", "Hip-Hop", "Multi-genre"];
 export const REGIONS: Region[] = ["USA", "Canada", "Mexico", "Europe"];

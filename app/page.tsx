@@ -14,6 +14,7 @@ import { FESTIVAL } from "@/lib/seed";
 import { usePersistentState } from "@/lib/storage";
 import { useFavorites, useLineup, useSession } from "@/lib/cloud";
 import { useSquad } from "@/lib/squad";
+import { useGoing } from "@/lib/going";
 import { parseLineupText, type ParsedArtist } from "@/lib/parseLineup";
 import { ocrImage } from "@/lib/ocr";
 import { sortBySetTime, formatTime } from "@/lib/time";
@@ -60,12 +61,20 @@ const addHour = (hhmm?: string) => {
   return `${String((h + 1) % 24).padStart(2, "0")}:${String(m).padStart(2, "0")}`;
 };
 
+/** StandBy target: the soonest upcoming event you marked "I'm going" (with a date), else the chosen fest date. */
+function nextGoing(evs: { name: string; date?: string }[], festName: string, festDate: string) {
+  const today = new Date().toLocaleDateString("en-CA");
+  const soon = evs.filter((e) => e.date && e.date >= today).sort((a, b) => a.date!.localeCompare(b.date!))[0];
+  return soon ? { festName: soon.name, festDate: soon.date! } : { festName, festDate };
+}
+
 function App() {
   const toast = useToast();
   const { userId, error: authError } = useSession();
   const { artists, addArtists } = useLineup(userId);
   const { favorites, toggle: toggleFavorite } = useFavorites(userId);
   const live = useSquad(userId, toast);
+  const going = useGoing(userId, toast);
   const squadLive = !!live.squad;
   const friends = squadLive ? live.friends : [];
   const meetup = squadLive ? live.meetup : null;
@@ -190,7 +199,7 @@ function App() {
 
       <main className="container">
         <div hidden={tab !== "home"}>
-          <Home onOpen={(f) => { setFestName(f.name); toast(`🎪 ${f.name}: scan the poster or import a link to load its lineup`, 5000); setTab("lineup"); }} />
+          <Home going={going} onOpen={(f) => { setFestName(f.name); toast(`🎪 ${f.name}: scan the poster or import a link to load its lineup`, 5000); setTab("lineup"); }} />
         </div>
         <div hidden={tab !== "lineup"}>
           <div className="hero-section">
@@ -251,7 +260,7 @@ function App() {
         </div>
         <Footer />
       </main>
-      <StandBy pinned={pinned} date={date} meetupSet={!!meetup} festName={festName} festDate={savedDate} />
+      <StandBy pinned={pinned} date={date} meetupSet={!!meetup} {...nextGoing(going.events.filter((e) => going.mine.includes(e.id)), festName, savedDate)} />
 
       <input ref={fileInput} type="file" accept="image/*" hidden onChange={onPoster} />
       {scan && <ScanModal {...scan} />}

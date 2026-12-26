@@ -1583,3 +1583,21 @@ body { min-height: 100dvh; }
   .sb-forced .sb-clock time { font-size: clamp(3rem, 24vh, 9rem); }
   .sb-forced .sb-exit { position: absolute; right: max(1rem, env(safe-area-inset-right)); bottom: max(.75rem, env(safe-area-inset-bottom)); }
 }
+
+/* ===== v0.15: I'm going + add your own event ===== */
+.fest-card { display: grid; grid-template-rows: auto 1fr; cursor: default; }
+.fest-card:hover { transform: none; }
+.fest-card.going { border-color: color-mix(in srgb, var(--accent-pink) 60%, var(--border)); }
+.fest-open { display: block; padding: 0; border: 0; background: none; cursor: pointer; }
+.fest-open img { width: 100%; aspect-ratio: 16 / 9; object-fit: cover; display: block; transition: transform .25s; }
+.fest-open:hover img { transform: scale(1.03); }
+.fest-card { overflow: hidden; }
+.fest-actions { display: flex; align-items: center; justify-content: space-between; gap: .5rem; margin-top: .35rem; }
+.going-btn { display: inline-flex; align-items: center; gap: .35rem; min-height: 36px; padding: 0 .9rem; border-radius: 999px; border: 1px solid var(--accent-pink); background: transparent; color: var(--accent-pink); font: inherit; font-size: .8rem; font-weight: 800; cursor: pointer; }
+.going-btn.on { background: var(--accent-pink); color: #fff; }
+.add-event-btn { justify-self: start; border-style: dashed; color: #fff; }
+.add-event { display: grid; gap: .6rem; padding: 1rem; border-radius: 16px; border: 1px solid var(--border); background: var(--surface); }
+.add-event-head { display: flex; align-items: center; justify-content: space-between; }
+.add-event input, .add-event select { min-height: 44px; padding: 0 .8rem; border-radius: 12px; border: 1px solid var(--border); background: var(--bg-deep); color: #fff; font: inherit; min-width: 0; color-scheme: dark; }
+.add-event-row { display: grid; grid-template-columns: 1fr 1fr; gap: .6rem; }
+.add-event .cta-btn { justify-self: start; }
