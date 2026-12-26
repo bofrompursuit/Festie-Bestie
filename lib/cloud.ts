@@ -74,11 +74,8 @@ export function useFavorites(userId: string | null) {
     sb.from("favorites").select("artist_id").then(async ({ data, error }) => {
       if (error || !data) return console.warn("[favorites]", error?.message);
       const remote = data.map((r) => r.artist_id as string);
-      let localOnly: string[] = [];
-      setFavorites((local) => {
-        localOnly = local.filter((id) => !remote.includes(id) && !id.startsWith("local-"));
-        return Array.from(new Set([...local, ...remote]));
-      });
+      const localOnly = favorites.filter((id) => !remote.includes(id) && !id.startsWith("local-"));
+      setFavorites((local) => Array.from(new Set([...local, ...remote])));
       if (localOnly.length) await sb.from("favorites").upsert(localOnly.map((artist_id) => ({ user_id: userId, artist_id })));
     });
     // eslint-disable-next-line react-hooks/exhaustive-deps -- run once per session after local load
