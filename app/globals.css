@@ -1453,3 +1453,21 @@ body { min-height: 100dvh; }
 @media (orientation: landscape) and (max-height: 500px) {
   .container { padding-left: max(.5rem, env(safe-area-inset-left)) !important; padding-right: max(.5rem, env(safe-area-inset-right)) !important; padding-top: max(.5rem, env(safe-area-inset-top)) !important; }
 }
+
+/* ===== v0.10: Duo vertical status bar — rail shares the status column (inset-right), icons sit right under time/Wi-Fi ===== */
+@media (max-width: 720px) and (orientation: portrait),
+       (min-width: 721px) and (max-width: 1180px) and (orientation: portrait),
+       (min-width: 721px) and (min-height: 501px) and (pointer: coarse),
+       (horizontal-viewport-segments: 2) {
+  :root { --rail-total: max(var(--rail-w), env(safe-area-inset-right)); }
+  .tabbar {
+    width: var(--rail-total) !important;
+    padding-right: 0 !important; padding-left: 0 !important;
+    /* status column present (inset-right > 0) → drop below its time + Wi-Fi stack */
+    padding-top: max(calc(env(safe-area-inset-top) + .5rem), calc(3.5rem + min(env(safe-area-inset-right), 1px) * 64)) !important;
+  }
+  .container { padding-right: calc(var(--rail-total) + .6rem) !important; }
+  .theme-btn { right: calc((var(--rail-total) - 36px) / 2) !important; }
+  .demo-badge { right: calc(var(--rail-total) + .5rem) !important; }
+  .chat-widget { right: calc(var(--rail-total) + .75rem); }
+}
