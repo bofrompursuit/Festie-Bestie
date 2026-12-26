@@ -1,6 +1,8 @@
 export type ParsedArtist = { name: string; start?: string };
 
 const NOISE_WORDS = new Set([
+  "toggle", "menu", "search", "login", "log", "sign", "privacy", "cookie", "cookies", "contact", "subscribe", "newsletter",
+  "share", "download", "edit", "references", "faq", "terms", "policy", "copyright", "account", "cart", "jump", "contents", "wikipedia",
   "festival", "presents", "lineup", "tickets", "ticket", "sale", "www", "passes", "pass", "available", "doors",
   "friday", "saturday", "sunday", "monday", "tuesday", "wednesday", "thursday",
   "january", "february", "march", "april", "june", "july", "august", "september", "october", "november", "december",

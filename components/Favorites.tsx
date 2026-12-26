@@ -1,13 +1,14 @@
 "use client";
 import type { Artist } from "@/lib/types";
 import { findConflicts, formatTime, sortBySetTime } from "@/lib/time";
+import { buildIcs } from "@/lib/ics";
 import { FESTIVAL } from "@/lib/seed";
 import { ArtistCard } from "./ArtistCard";
 import { useToast } from "./Toast";
 
-type Props = { pinned: Artist[]; onToggle: (id: string) => void };
+type Props = { pinned: Artist[]; onToggle: (id: string) => void; date: string };
 
-export function Favorites({ pinned, onToggle }: Props) {
+export function Favorites({ pinned, onToggle, date }: Props) {
   const toast = useToast();
   const sorted = sortBySetTime(pinned);
   const conflicts = findConflicts(sorted);
@@ -23,11 +24,22 @@ export function Favorites({ pinned, onToggle }: Props) {
     window.open(url.toString(), "_blank", "noopener");
   };
 
+  const downloadIcs = () => {
+    if (!sorted.some((a) => a.start)) return toast("Pin artists with set times first!");
+    const blob = new Blob([buildIcs(sorted, date, FESTIVAL.location)], { type: "text/calendar" });
+    const a = Object.assign(document.createElement("a"), { href: URL.createObjectURL(blob), download: "festie-bestie.ics" });
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+  };
+
   return (
     <section id="favorites" className="section">
       <div className="section-header">
         <h2>MY FESTIE</h2>
-        <button className="calendar-btn" onClick={addToGoogleCalendar}>📅 Add to Google Calendar</button>
+        <div className="controls">
+          <button className="calendar-btn" onClick={downloadIcs} title="One event per set with 15-min reminders (Apple, Google, Outlook)">📅 Add sets to calendar</button>
+          <button className="link-btn" onClick={addToGoogleCalendar}>Google summary</button>
+        </div>
       </div>
       <div className="artist-grid">
         {conflicts.length > 0 && (

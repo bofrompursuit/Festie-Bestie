@@ -10,6 +10,7 @@ import { parseLineupText, type ParsedArtist } from "@/lib/parseLineup";
 import { ocrImage } from "@/lib/ocr";
 import { avatarUrl } from "@/lib/geo";
 import { sortBySetTime, formatTime } from "@/lib/time";
+import { showNotification, useSetAlerts } from "@/lib/alerts";
 import { ToastProvider, useToast } from "@/components/Toast";
 import { Lineup } from "@/components/Lineup";
 import { FriendFinder } from "@/components/FriendFinder";
@@ -94,6 +95,11 @@ function App() {
   }, [userId, squad, name, setName, join]);
 
   const pinned = artists.filter((a) => favorites.includes(a.id));
+  const [savedDate, setDate] = usePersistentState("fb:date", "");
+  const [today] = useState(() => new Date().toLocaleDateString("en-CA"));
+  const date = savedDate || today;
+  const [alertsOn, setAlertsOn] = usePersistentState("fb:alerts", false);
+  useSetAlerts(pinned, date, alertsOn, toast);
 
   const reviewParsed = (source: string, text: string) => {
     const known = new Set(artists.map((a) => a.name.toLowerCase()));
@@ -118,7 +124,21 @@ function App() {
     }
   };
 
-  const onLink = () => toast("Link import is coming in the next update.");
+  const onLink = async () => {
+    const url = window.prompt("Paste the festival lineup page URL:")?.trim();
+    if (!url) return;
+    setScan({ status: "Fetching lineup…", details: new URL(url, location.href).hostname });
+    try {
+      const res = await fetch(`/api/import?url=${encodeURIComponent(url)}`);
+      const body = (await res.json().catch(() => ({}))) as { text?: string; error?: string };
+      setScan(null);
+      if (!res.ok || !body.text) return toast(body.error ?? "Couldn’t import that link.", 5000);
+      reviewParsed("Link", body.text);
+    } catch {
+      setScan(null);
+      toast("Couldn’t reach the import service.", 5000);
+    }
+  };
 
   const confirmImport = async (items: ParsedArtist[]) => {
     setReview(null);
@@ -127,12 +147,17 @@ function App() {
   };
 
   const enableAlerts = async () => {
-    const next = sortBySetTime(pinned).find((a) => a.start);
-    const body = next ? `${next.name} starts at ${formatTime(next.start)}${next.stage ? ` on ${next.stage}` : ""}!` : "Pin artists to get set alerts.";
-    setWatch({ title: next ? "SET ALERT" : "NO SETS PINNED", body });
-    if ("Notification" in window && (await Notification.requestPermission()) === "granted" && next) {
-      new Notification("⌚ Festie Bestie", { body });
+    if (alertsOn) {
+      setAlertsOn(false);
+      return toast("Set alerts off.");
     }
+    const perm = "Notification" in window ? await Notification.requestPermission() : "denied";
+    setAlertsOn(true);
+    const next = sortBySetTime(pinned).find((a) => a.start);
+    const body = next ? `Next up: ${next.name} at ${formatTime(next.start)}${next.stage ? ` on ${next.stage}` : ""}. We'll ping you 15 min before.` : "Pin artists and we'll ping you 15 min before each set.";
+    setWatch({ title: "ALERTS ON", body });
+    if (perm === "granted") showNotification("⌚ Festie Bestie", body);
+    else toast("Notifications blocked: you'll get in-app alerts while Festie is open.", 6000);
   };
 
   return (
@@ -165,9 +190,9 @@ function App() {
         >
           <SquadPanel demo={isDemo} {...live} />
         </FriendFinder>
-        <Favorites pinned={pinned} onToggle={toggleFavorite} />
+        <Favorites pinned={pinned} onToggle={toggleFavorite} date={date} />
         <Survival />
-        <Schedule pinned={pinned} onEnableAlerts={enableAlerts} />
+        <Schedule pinned={pinned} onEnableAlerts={enableAlerts} alertsOn={alertsOn} date={date} setDate={setDate} />
       </main>
 
       {(isDemo || squadLive) && (

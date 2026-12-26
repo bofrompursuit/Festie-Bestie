@@ -978,3 +978,5 @@ button.friend-pin { padding: 0; background: none; border: 0; cursor: pointer; }
 .review-list { list-style: none; max-height: 50vh; overflow: auto; display: grid; gap: .4rem; }
 .review-list label { display: flex; gap: .5rem; align-items: center; cursor: pointer; }
 .review-actions { display: flex; justify-content: flex-end; gap: 1rem; align-items: center; margin-top: 1rem; }
+.date-label { display: flex; align-items: center; gap: .5rem; font-size: .85rem; color: var(--text-secondary); }
+.date-label input { background: var(--card-bg); color: var(--text-primary); border: 1px solid rgba(255,255,255,.15); border-radius: 10px; padding: .4rem .6rem; color-scheme: dark; }
