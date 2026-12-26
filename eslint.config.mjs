@@ -5,5 +5,5 @@ import nextTs from "eslint-config-next/typescript";
 export default defineConfig([
   ...nextVitals,
   ...nextTs,
-  globalIgnores([".wrangler/**", ".next/**", "out/**", "node_modules/**", "next-env.d.ts"]),
+  globalIgnores(["public/maplibre/**", ".wrangler/**", ".next/**", "out/**", "node_modules/**", "next-env.d.ts"]),
 ]);
