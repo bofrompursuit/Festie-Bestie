@@ -1,11 +1,12 @@
 "use client";
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 /* eslint-disable @next/next/no-img-element -- static export */
-import { Backpack, CalendarDays, ListMusic, MessageSquare, Palette, Tent, Users, type LucideIcon } from "lucide-react";
+import { Backpack, CalendarDays, House, ListMusic, MessageSquare, Palette, Tent, Users, type LucideIcon } from "lucide-react";
 import { THEMES, DEFAULT_THEME, applyTheme, isVipTier } from "@/lib/themes";
 import { useTier } from "@/lib/tier";
 import { ThemeSheet } from "@/components/ThemeSheet";
 import { Feed } from "@/components/Feed";
+import { Home } from "@/components/Home";
 import { CalendarTab } from "@/components/CalendarTab";
 import { Footer } from "@/components/Footer";
 import { StandBy } from "@/components/StandBy";
@@ -33,6 +34,7 @@ import { ImportReview } from "@/components/ImportReview";
 import { WatchOverlay } from "@/components/WatchOverlay";
 
 const TABS: readonly { id: string; label: string; Icon: LucideIcon }[] = [
+  { id: "home", label: "Home", Icon: House },
   { id: "lineup", label: "Lineup", Icon: ListMusic },
   { id: "groups", label: "Groups", Icon: Tent },
   { id: "calendar", label: "Calendar", Icon: CalendarDays },
@@ -40,7 +42,7 @@ const TABS: readonly { id: string; label: string; Icon: LucideIcon }[] = [
   { id: "messages", label: "Messages", Icon: MessageSquare },
   { id: "guide", label: "Guide", Icon: Backpack },
 ] as const;
-type Tab = "lineup" | "groups" | "calendar" | "feed" | "messages" | "guide";
+type Tab = "home" | "lineup" | "groups" | "calendar" | "feed" | "messages" | "guide";
 
 /** Tab state lives in the URL hash so back/forward and deep links work. */
 function useHashTab(): [Tab, (t: Tab) => void] {
@@ -49,7 +51,7 @@ function useHashTab(): [Tab, (t: Tab) => void] {
     () => location.hash.slice(1),
     () => "",
   );
-  const tab = (TABS.find((t) => t.id === hash)?.id ?? "lineup") as Tab;
+  const tab = (TABS.find((t) => t.id === hash)?.id ?? "home") as Tab;
   return [tab, (t) => {
     location.hash = t;
     window.scrollTo({ top: 0 });
@@ -192,7 +194,7 @@ function App() {
   return (
     <>
       <header className="main-header">
-        <a href="#lineup" className="logo" aria-label="Festie Bestie home">
+        <a href="#home" className="logo" aria-label="Festie Bestie home">
           <img src="/brand/logo.png" alt="Festie Bestie" width={720} height={275} />
         </a>
         <button className="theme-btn" onClick={() => setThemeOpen(true)} aria-label="Choose theme" title="Theme">
@@ -212,6 +214,9 @@ function App() {
       </header>
 
       <main className="container">
+        <div hidden={tab !== "home"}>
+          <Home onOpen={(f) => { toast(`🎪 ${f.name}: scan the poster or import a link to load its lineup`, 5000); setTab("lineup"); }} />
+        </div>
         <div hidden={tab !== "lineup"}>
           <div className="hero-section">
             <div className="hero-content">
