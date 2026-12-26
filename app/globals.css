@@ -1609,3 +1609,50 @@ body { min-height: 100dvh; }
 .add-event.reading input:not([aria-label="Event link"]), .add-event.reading select { opacity: .55; }
 .spinner { display: inline-block; width: 12px; height: 12px; border: 2px solid rgba(255,255,255,.35); border-top-color: #fff; border-radius: 50%; animation: fbspin .7s linear infinite; vertical-align: -1px; margin-right: .3rem; }
 @keyframes fbspin { to { transform: rotate(360deg); } }
+
+/* ===== v0.16: StandBy that never overlaps — button in its own slot, type scales to the screen, trims on tiny screens ===== */
+.standby, .standby.sb-forced { overflow: hidden; box-sizing: border-box; }
+.standby .sb-exit, .standby.sb-forced .sb-exit { position: static !important; justify-self: end; align-self: center; padding: .4rem .9rem; font-size: .8rem; white-space: nowrap; }
+.standby .sb-info strong, .standby.sb-forced .sb-info strong { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; overflow-wrap: anywhere; }
+.standby .sb-count, .standby.sb-forced .sb-count { flex-wrap: nowrap; }
+.standby .sb-info, .standby.sb-forced .sb-info { min-width: 0; max-width: 100%; }
+
+/* Landscape: [brand | Open app] on top, [clock | info] below */
+@media (orientation: landscape) {
+  .standby, .standby.sb-forced {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr) !important; grid-template-rows: auto minmax(0, 1fr) !important;
+    align-content: stretch !important; align-items: center; gap: 1vh 4vw !important;
+    padding: max(3vh, env(safe-area-inset-top)) max(4vw, env(safe-area-inset-right)) max(3vh, env(safe-area-inset-bottom)) max(4vw, env(safe-area-inset-left)) !important;
+  }
+  .standby .sb-brand, .standby.sb-forced .sb-brand { grid-column: 1 !important; grid-row: 1; }
+  .standby .sb-exit, .standby.sb-forced .sb-exit { grid-column: 2; grid-row: 1; }
+  .standby .sb-clock, .standby.sb-forced .sb-clock { grid-column: 1; grid-row: 2; }
+  .standby .sb-info, .standby.sb-forced .sb-info { grid-column: 2; grid-row: 2; padding: 0 !important; }
+  .standby .sb-clock time, .standby.sb-forced .sb-clock time { font-size: min(24vh, 15vw) !important; }
+  .standby .sb-clock span, .standby.sb-forced .sb-clock span { font-size: min(5vh, 2.6vw, 1.3rem) !important; }
+  .standby .sb-info small, .standby.sb-forced .sb-info small { font-size: max(9px, min(3.6vh, 1.8vw)) !important; }
+  .standby .sb-info strong, .standby.sb-forced .sb-info strong { font-size: min(8.5vh, 4.6vw) !important; }
+  .standby .sb-count b, .standby.sb-forced .sb-count b { font-size: min(10vh, 4.6vw) !important; }
+  .standby .sb-count i, .standby.sb-forced .sb-count i { font-size: max(8px, min(2.8vh, 1.4vw)) !important; }
+  .standby .sb-info > span, .standby.sb-forced .sb-info > span { font-size: max(10px, min(4vh, 2vw)) !important; }
+  .standby .sb-icon, .standby.sb-forced .sb-icon { width: min(9vh, 40px) !important; }
+  .standby .sb-wordmark, .standby.sb-forced .sb-wordmark { height: min(8vh, 34px) !important; }
+}
+/* Portrait: stacked, button last in the flow */
+@media (orientation: portrait) {
+  .standby, .standby.sb-forced { grid-template-columns: minmax(0, 1fr) !important; grid-template-rows: auto auto auto auto !important; justify-items: center; text-align: center; align-content: space-evenly !important; gap: 2vh !important; }
+  .standby .sb-exit, .standby.sb-forced .sb-exit { justify-self: center; }
+  .standby .sb-info, .standby.sb-forced .sb-info { justify-items: center; }
+  .standby .sb-clock time, .standby.sb-forced .sb-clock time { font-size: min(26vw, 13vh) !important; }
+  .standby .sb-info strong, .standby.sb-forced .sb-info strong { font-size: min(8vw, 5vh) !important; }
+  .standby .sb-count, .standby.sb-forced .sb-count { gap: min(3vw, .8rem); }
+  .standby .sb-count b, .standby.sb-forced .sb-count b { font-size: min(11vw, 6.5vh) !important; }
+  .standby .sb-count i, .standby.sb-forced .sb-count i { font-size: max(8px, min(2.6vw, 1.6vh)) !important; }
+  .standby .sb-wordmark, .standby.sb-forced .sb-wordmark { width: min(60vw, 200px) !important; height: auto !important; }
+}
+/* Very short screens: drop the secondary lines */
+@media (max-height: 300px) {
+  .standby .sb-clock span, .standby .sb-info > span:not(.sb-meet), .standby .sb-wordmark,
+  .standby.sb-forced .sb-clock span, .standby.sb-forced .sb-info > span:not(.sb-meet), .standby.sb-forced .sb-wordmark { display: none !important; }
+  .standby .sb-icon, .standby.sb-forced .sb-icon { display: block !important; }
+}
