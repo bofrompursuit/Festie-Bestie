@@ -118,7 +118,7 @@ export function FriendFinder({ friends, meetup, onSetMeetup, onPing, children, a
   return (
     <section id="map-finder" className="section">
       <div className="section-header">
-        <h2>FRIEND FINDER</h2>
+        <h2>GROUPS</h2>
         <div className="controls">
           <button className="action-btn" onClick={dropPin}>📍 Drop Meetup Pin</button>
           <div className="live-indicator"><span className="dot" /> LIVE LOCATION SHARING</div>

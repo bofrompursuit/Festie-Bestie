@@ -35,7 +35,7 @@ export function Favorites({ pinned, onToggle, date }: Props) {
   return (
     <section id="favorites" className="section">
       <div className="section-header">
-        <h2>MY FESTIE</h2>
+        <h2>MY SETS</h2>
         <div className="controls">
           <button className="calendar-btn" onClick={downloadIcs} title="One event per set with 15-min reminders (Apple, Google, Outlook)">📅 Add sets to calendar</button>
           <button className="link-btn" onClick={addToGoogleCalendar}>Google summary</button>

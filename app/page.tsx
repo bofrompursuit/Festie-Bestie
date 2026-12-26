@@ -1,5 +1,7 @@
 "use client";
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
+/* eslint-disable @next/next/no-img-element -- static export */
+import { Backpack, CalendarDays, ListMusic, MessageSquare, Tent, type LucideIcon } from "lucide-react";
 import type { ChatMessage, Friend } from "@/lib/types";
 import { DEMO_FRIENDS } from "@/lib/seed";
 import { usePersistentState } from "@/lib/storage";
@@ -23,13 +25,14 @@ import { ScanModal } from "@/components/ScanModal";
 import { ImportReview } from "@/components/ImportReview";
 import { WatchOverlay } from "@/components/WatchOverlay";
 
-const TABS = [
-  { id: "lineup", label: "Lineup", icon: "🎤" },
-  { id: "squad", label: "Squad", icon: "📍" },
-  { id: "mine", label: "My Festie", icon: "❤️" },
-  { id: "guide", label: "Guide", icon: "🎒" },
+const TABS: readonly { id: string; label: string; Icon: LucideIcon }[] = [
+  { id: "lineup", label: "Lineup", Icon: ListMusic },
+  { id: "groups", label: "Groups", Icon: Tent },
+  { id: "calendar", label: "Calendar", Icon: CalendarDays },
+  { id: "messages", label: "Messages", Icon: MessageSquare },
+  { id: "guide", label: "Guide", Icon: Backpack },
 ] as const;
-type Tab = (typeof TABS)[number]["id"];
+type Tab = "lineup" | "groups" | "calendar" | "messages" | "guide";
 
 /** Tab state lives in the URL hash so back/forward and deep links work. */
 function useHashTab(): [Tab, (t: Tab) => void] {
@@ -176,14 +179,17 @@ function App() {
   return (
     <>
       <header className="main-header">
-        <div className="logo">FESTIE BESTIE</div>
+        <a href="#lineup" className="logo" aria-label="Festie Bestie home">
+          <img src="/brand/logo.png" alt="Festie Bestie" width={720} height={275} />
+        </a>
         {isDemo && <span className="demo-badge" title="No backend configured: data stays on this device">DEMO</span>}
         <nav className="tabbar" aria-label="Sections">
-          {TABS.map((t) => (
-            <button key={t.id} onClick={() => setTab(t.id)} aria-current={tab === t.id ? "page" : undefined} className={tab === t.id ? "active" : ""}>
-              <span className="tab-icon" aria-hidden>{t.icon}</span>
-              <span className="tab-label">{t.label}</span>
-              {t.id === "mine" && favorites.length > 0 && <span className="tab-badge">{favorites.length}</span>}
+          <img className="rail-mark" src="/brand/mark-96.png" alt="" width={44} height={44} />
+          {TABS.map(({ id, label, Icon }) => (
+            <button key={id} onClick={() => setTab(id as Tab)} aria-current={tab === id ? "page" : undefined} className={tab === id ? "active" : ""} title={label}>
+              <span className="tab-icon" aria-hidden><Icon size={22} strokeWidth={2} /></span>
+              <span className="tab-label">{label}</span>
+              {id === "calendar" && favorites.length > 0 && <span className="tab-badge">{favorites.length}</span>}
             </button>
           ))}
         </nav>
@@ -193,15 +199,17 @@ function App() {
         <div hidden={tab !== "lineup"}>
           <div className="hero-section">
             <div className="hero-content">
-              <h1>FESTIE BESTIE</h1>
-              <p>Pin your sets · dodge clashes · find your squad</p>
+              <h1 className="hero-logo">
+                <img src="/brand/logo.png" alt="Festie Bestie" width={720} height={275} />
+              </h1>
+              <p>Pin your sets · dodge clashes · find your crew</p>
             </div>
           </div>
           <Lineup artists={artists} favorites={favorites} onToggle={toggleFavorite} onScanPoster={() => fileInput.current?.click()} onImportLink={onLink} />
         </div>
-        <div hidden={tab !== "squad"}>
+        <div hidden={tab !== "groups"}>
           <FriendFinder
-            active={tab === "squad"}
+            active={tab === "groups"}
             friends={friends}
             meetup={meetup}
             onSetMeetup={squadLive ? live.setMeetup : isDemo ? demo.setMeetup : () => toast("Join a squad to share a meetup pin.")}
@@ -210,22 +218,31 @@ function App() {
             <SquadPanel demo={isDemo} {...live} />
           </FriendFinder>
         </div>
-        <div hidden={tab !== "mine"}>
+        <div hidden={tab !== "calendar"}>
           <Favorites pinned={pinned} onToggle={toggleFavorite} date={date} />
           <Schedule pinned={pinned} onEnableAlerts={enableAlerts} alertsOn={alertsOn} date={date} setDate={setDate} />
+        </div>
+        <div hidden={tab !== "messages"}>
+          {isDemo || squadLive ? (
+            <Chat
+              inline
+              active={tab === "messages"}
+              messages={squadLive ? live.messages : demo.messages}
+              onSend={squadLive ? live.send : demo.send}
+              memberCount={squadLive ? live.memberCount : demo.memberCount}
+            />
+          ) : (
+            <section className="section">
+              <div className="section-header"><h2>MESSAGES</h2></div>
+              <p className="empty-state">Start or join a group to chat. <button className="link-btn" onClick={() => setTab("groups")}>Go to Groups →</button></p>
+            </section>
+          )}
         </div>
         <div hidden={tab !== "guide"}>
           <Survival />
         </div>
       </main>
 
-      {(isDemo || squadLive) && (
-        <Chat
-          messages={squadLive ? live.messages : demo.messages}
-          onSend={squadLive ? live.send : demo.send}
-          memberCount={squadLive ? live.memberCount : demo.memberCount}
-        />
-      )}
       <input ref={fileInput} type="file" accept="image/*" hidden onChange={onPoster} />
       {scan && <ScanModal {...scan} />}
       {review && <ImportReview {...review} onConfirm={confirmImport} onCancel={() => setReview(null)} />}

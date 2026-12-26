@@ -7,8 +7,8 @@ const LEAD_MIN = 15;
 export async function showNotification(title: string, body: string) {
   if (!("Notification" in window) || Notification.permission !== "granted") return false;
   const reg = await navigator.serviceWorker?.getRegistration();
-  if (reg) await reg.showNotification(title, { body, icon: "/icon.svg", badge: "/icon.svg", tag: body });
-  else new Notification(title, { body, icon: "/icon.svg" });
+  if (reg) await reg.showNotification(title, { body, icon: "/brand/icon-192.png", badge: "/brand/icon-192.png", tag: body });
+  else new Notification(title, { body, icon: "/brand/icon-192.png" });
   return true;
 }
 

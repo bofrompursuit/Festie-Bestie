@@ -19,7 +19,7 @@ export function Lineup({ artists, favorites, onToggle, onScanPoster, onImportLin
   }, [artists, q]);
 
   return (
-    <section id="lineup" className="section">
+    <section id="lineup-section" className="section">
       <div className="section-header">
         <h2>THE LINEUP</h2>
         <div className="controls">

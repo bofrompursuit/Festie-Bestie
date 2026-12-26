@@ -1008,8 +1008,8 @@ h2 { font-size: clamp(1.6rem, 6vw, 2.5rem); font-weight: 800; }
 .action-btn:hover, .calendar-btn:hover, .notify-btn:hover { background: rgba(255,255,255,.12); }
 input[type="text"], input[type="search"] { border-radius: 999px; border: 1px solid rgba(255,255,255,.2); min-height: 44px; font-size: 1rem; }
 input[type="search"] { flex: 1 1 220px; }
-#lineup .controls { width: 100%; }
-#lineup .section-header h2 { width: 100%; }
+#lineup-section .controls { width: 100%; }
+#lineup-section .section-header h2 { width: 100%; }
 .import-group { display: flex; gap: .5rem; flex-wrap: wrap; }
 .artist-grid { grid-template-columns: repeat(auto-fill, minmax(min(160px, 42vw), 1fr)); gap: clamp(.75rem, 2vw, 1.5rem); }
 .map-container { height: clamp(320px, 60dvh, 640px); border-radius: 20px; overflow: hidden; }
@@ -1048,3 +1048,92 @@ input[type="search"] { flex: 1 1 220px; }
 }
 /* blur lives on a pseudo-layer: a filter on .main-header itself would trap the fixed mobile tab bar inside it */
 .main-header::before { content: ""; position: absolute; inset: 0; z-index: -1; backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); }
+
+/* ===== v0.4 brand merge (festiebestie.app) ===== */
+:root {
+  --bg-deep: #090b15;
+  --surface: #0f1220;
+  --border: #1b1f32;
+  --muted: #858bad;
+  --accent-pink: #ff1a8c;
+  --brand-pink: #e8197d;
+  --accent-purple: #9b3cff;
+  --text-secondary: #a3a8c6;
+  --card-bg: rgba(255, 255, 255, 0.035);
+  --gradient-primary: linear-gradient(90deg, #ff1a8c, #9b3cff);
+  --rail-w: 80px;
+}
+body { background-color: var(--bg-deep); background-image: radial-gradient(70% 50% at 50% 0%, rgba(232, 25, 125, .14), transparent 70%); }
+
+/* logo */
+.logo { background: none; -webkit-text-fill-color: initial; text-shadow: none; display: block; line-height: 0; }
+.logo img { height: 40px; width: auto; display: block; }
+.hero-logo { margin: 0 0 1rem; line-height: 0; }
+.hero-logo img { width: min(560px, 80vw); height: auto; filter: drop-shadow(0 10px 30px rgba(232, 25, 125, .35)); }
+.hero-section { border-color: var(--border); background: linear-gradient(180deg, rgba(232,25,125,.12), rgba(155,60,255,.06) 60%, transparent), var(--surface); }
+.hero-content p { color: var(--muted); }
+.rail-mark { display: none; }
+
+/* tabs (shared) */
+.tabbar button { color: var(--muted); font-family: var(--font-body); letter-spacing: 0; text-transform: none; font-weight: 600; }
+.tabbar button:hover { color: #fff; text-shadow: none; }
+.tab-icon { display: grid; place-items: center; line-height: 0; }
+.tab-badge { background: var(--accent-pink); }
+
+/* surfaces & controls */
+.main-header { background: rgba(9, 11, 21, .9); border-bottom: 1px solid var(--border); }
+.artist-card, .survival-card, .squad-panel, .modal-content, .conflict-alert { border-color: var(--border); }
+.artist-card { background: var(--surface); }
+.action-btn, .calendar-btn, .notify-btn { border-color: var(--border); background: var(--surface); text-transform: none; font-weight: 600; }
+.action-btn:hover, .calendar-btn:hover, .notify-btn:hover { border-color: var(--accent-pink); background: rgba(255,26,140,.08); }
+.cta-btn { background: var(--accent-pink); box-shadow: 0 8px 24px rgba(255, 26, 140, .35); }
+input[type="text"], input[type="search"] { background: var(--surface); border-color: var(--border); }
+input[type="text"]:focus, input[type="search"]:focus { border-color: var(--accent-pink); outline: none; }
+.pin-btn.active { background: var(--accent-pink); }
+h2 { text-shadow: none; letter-spacing: .02em; }
+
+/* messages tab */
+.chat-panel { display: flex; flex-direction: column; height: min(60dvh, 560px); border: 1px solid var(--border); border-radius: 20px; background: var(--surface); overflow: hidden; }
+.chat-panel .chat-messages { flex: 1; height: auto; max-height: none; }
+.message.sent { background: var(--accent-pink); }
+
+/* desktop: left icon rail, no top bar */
+@media (min-width: 721px) {
+  .main-header { position: static; background: none; border: 0; padding: 0; height: 0; }
+  .main-header::before { display: none; }
+  .main-header > .logo { display: none; }
+  .demo-badge { position: fixed; top: 1rem; right: 1.25rem; z-index: 1001; }
+  .tabbar {
+    position: fixed; left: 0; top: 0; bottom: 0; width: var(--rail-w); z-index: 1000;
+    flex-direction: column; align-items: center; gap: .5rem; padding: 1rem 0;
+    background: var(--bg-deep); border-right: 1px solid var(--border);
+  }
+  .rail-mark { display: block; width: 44px; height: 44px; border-radius: 12px; margin-bottom: 1.25rem; }
+  .tabbar button { width: 48px; height: 48px; padding: 0; justify-content: center; border-radius: 12px; }
+  .tabbar button.active { background: var(--accent-pink); color: #fff; }
+  .tab-label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+  .tab-badge { position: absolute; top: -4px; right: -4px; background: #fff; color: var(--accent-pink); }
+  .container { padding: 2rem clamp(1.5rem, 4vw, 3rem) 4rem calc(var(--rail-w) + clamp(1.5rem, 4vw, 3rem)); max-width: calc(1200px + var(--rail-w)); }
+  .toast { top: 1.25rem; }
+}
+
+/* mobile: centered wordmark header + bottom tab bar */
+@media (max-width: 720px) {
+  .main-header { justify-content: center; position: fixed; }
+  .demo-badge { position: absolute; right: .75rem; margin: 0; }
+  .logo img { height: 34px; }
+  .hero-logo { display: none; }
+  .hero-section { padding: 1.25rem 1rem; margin-bottom: 1.25rem; }
+  .tabbar { background: rgba(9, 11, 21, .96); border-top: 1px solid var(--border); }
+  .tabbar button { font-size: .68rem; color: var(--muted); }
+  .tabbar button.active { color: var(--accent-pink); }
+  .tabbar button.active .tab-icon { background: rgba(255, 26, 140, .14); border-radius: 12px; padding: .25rem .9rem; }
+  .tab-icon { font-size: inherit; }
+  .chat-panel { height: calc(100dvh - var(--tabbar-h) - 220px); }
+}
+@media (max-width: 720px) {
+  .tabbar .tab-icon { padding: .25rem .9rem; border-radius: 12px; }
+  .tabbar button.active .tab-icon { padding: .25rem .9rem; }
+}
+.chat-input-area { background: var(--surface); border-top: 1px solid var(--border); }
+.chat-input-area input { background: var(--bg-deep); border: 1px solid var(--border); }
