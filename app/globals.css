@@ -1334,6 +1334,7 @@ body { min-height: 100dvh; }
 
 /* Foldable / tablet portrait, dual-screen spanning, and phone landscape: rail on the RIGHT (thumb side) */
 @media (min-width: 721px) and (max-width: 1180px) and (orientation: portrait),
+       (min-width: 721px) and (pointer: coarse),
        (horizontal-viewport-segments: 2),
        (orientation: landscape) and (max-height: 500px) {
   .tabbar {
