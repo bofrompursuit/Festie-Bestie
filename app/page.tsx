@@ -1,5 +1,5 @@
 "use client";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import type { ChatMessage, Friend } from "@/lib/types";
 import { DEMO_FRIENDS } from "@/lib/seed";
 import { usePersistentState } from "@/lib/storage";
@@ -23,15 +23,27 @@ import { ScanModal } from "@/components/ScanModal";
 import { ImportReview } from "@/components/ImportReview";
 import { WatchOverlay } from "@/components/WatchOverlay";
 
-const NAV = [
-  ["hero", "Home"],
-  ["lineup", "Lineup"],
-  ["map-finder", "Map"],
-  ["schedule", "Schedule"],
-  ["favorites", "My Festie"],
+const TABS = [
+  { id: "lineup", label: "Lineup", icon: "🎤" },
+  { id: "squad", label: "Squad", icon: "📍" },
+  { id: "mine", label: "My Festie", icon: "❤️" },
+  { id: "guide", label: "Guide", icon: "🎒" },
 ] as const;
+type Tab = (typeof TABS)[number]["id"];
 
-const scrollTo = (id: string) => document.getElementById(id)?.scrollIntoView({ behavior: "smooth" });
+/** Tab state lives in the URL hash so back/forward and deep links work. */
+function useHashTab(): [Tab, (t: Tab) => void] {
+  const hash = useSyncExternalStore(
+    (cb) => (window.addEventListener("hashchange", cb), () => window.removeEventListener("hashchange", cb)),
+    () => location.hash.slice(1),
+    () => "",
+  );
+  const tab = (TABS.find((t) => t.id === hash)?.id ?? "lineup") as Tab;
+  return [tab, (t) => {
+    location.hash = t;
+    window.scrollTo({ top: 0 });
+  }];
+}
 const uid = () => crypto.randomUUID();
 const addHour = (hhmm?: string) => {
   if (!hhmm) return undefined;
@@ -95,6 +107,7 @@ function App() {
   }, [userId, squad, name, setName, join]);
 
   const pinned = artists.filter((a) => favorites.includes(a.id));
+  const [tab, setTab] = useHashTab();
   const [savedDate, setDate] = usePersistentState("fb:date", "");
   const [today] = useState(() => new Date().toLocaleDateString("en-CA"));
   const date = savedDate || today;
@@ -142,7 +155,7 @@ function App() {
 
   const confirmImport = async (items: ParsedArtist[]) => {
     setReview(null);
-    await addArtists(items.map((p) => ({ name: p.name, genre: "Imported", image: avatarUrl(p.name), start: p.start, end: addHour(p.start) })));
+    await addArtists(items.map((p) => ({ name: p.name, genre: "Imported", image: "", start: p.start, end: addHour(p.start) })));
     toast(`✅ Added ${items.length} artist${items.length === 1 ? "" : "s"}.`);
   };
 
@@ -165,34 +178,45 @@ function App() {
       <header className="main-header">
         <div className="logo">FESTIE BESTIE</div>
         {isDemo && <span className="demo-badge" title="No backend configured: data stays on this device">DEMO</span>}
-        <nav>
-          {NAV.map(([id, label]) => (
-            <button key={id} onClick={() => scrollTo(id)}>{label}</button>
+        <nav className="tabbar" aria-label="Sections">
+          {TABS.map((t) => (
+            <button key={t.id} onClick={() => setTab(t.id)} aria-current={tab === t.id ? "page" : undefined} className={tab === t.id ? "active" : ""}>
+              <span className="tab-icon" aria-hidden>{t.icon}</span>
+              <span className="tab-label">{t.label}</span>
+              {t.id === "mine" && favorites.length > 0 && <span className="tab-badge">{favorites.length}</span>}
+            </button>
           ))}
         </nav>
       </header>
 
-      <div id="hero" className="hero-section">
-        <div className="hero-content">
-          <h1>FESTIE BESTIE</h1>
-          <p>YOUR ULTIMATE FESTIVAL COMPANION</p>
-          <button className="cta-btn" onClick={() => scrollTo("lineup")}>EXPLORE LINEUP</button>
-        </div>
-      </div>
-
       <main className="container">
-        <Lineup artists={artists} favorites={favorites} onToggle={toggleFavorite} onScanPoster={() => fileInput.current?.click()} onImportLink={onLink} />
-        <FriendFinder
-          friends={friends}
-          meetup={meetup}
-          onSetMeetup={squadLive ? live.setMeetup : isDemo ? demo.setMeetup : () => toast("Join a squad to share a meetup pin.")}
-          onPing={squadLive ? live.ping : demo.ping}
-        >
-          <SquadPanel demo={isDemo} {...live} />
-        </FriendFinder>
-        <Favorites pinned={pinned} onToggle={toggleFavorite} date={date} />
-        <Survival />
-        <Schedule pinned={pinned} onEnableAlerts={enableAlerts} alertsOn={alertsOn} date={date} setDate={setDate} />
+        <div hidden={tab !== "lineup"}>
+          <div className="hero-section">
+            <div className="hero-content">
+              <h1>FESTIE BESTIE</h1>
+              <p>Pin your sets · dodge clashes · find your squad</p>
+            </div>
+          </div>
+          <Lineup artists={artists} favorites={favorites} onToggle={toggleFavorite} onScanPoster={() => fileInput.current?.click()} onImportLink={onLink} />
+        </div>
+        <div hidden={tab !== "squad"}>
+          <FriendFinder
+            active={tab === "squad"}
+            friends={friends}
+            meetup={meetup}
+            onSetMeetup={squadLive ? live.setMeetup : isDemo ? demo.setMeetup : () => toast("Join a squad to share a meetup pin.")}
+            onPing={squadLive ? live.ping : demo.ping}
+          >
+            <SquadPanel demo={isDemo} {...live} />
+          </FriendFinder>
+        </div>
+        <div hidden={tab !== "mine"}>
+          <Favorites pinned={pinned} onToggle={toggleFavorite} date={date} />
+          <Schedule pinned={pinned} onEnableAlerts={enableAlerts} alertsOn={alertsOn} date={date} setDate={setDate} />
+        </div>
+        <div hidden={tab !== "guide"}>
+          <Survival />
+        </div>
       </main>
 
       {(isDemo || squadLive) && (

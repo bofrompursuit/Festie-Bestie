@@ -121,9 +121,9 @@ create policy "members use squad channel (write)" on realtime.messages for inser
 
 -- Official lineup seed (ids match the app's demo seed so local favorites carry over)
 insert into public.artists (id, name, genre, image, stage, start_time, end_time) values
-  ('a1','The Strokes','Indie Rock','https://images.unsplash.com/photo-1598387993441-a364f854c3e1?auto=format&fit=crop&w=600&q=70','Main Stage','20:00','21:30'),
-  ('a2','SZA','R&B','https://images.unsplash.com/photo-1493225255756-d9584f8606e9?auto=format&fit=crop&w=600&q=70','Main Stage','21:00','22:30'),
-  ('a3','Kendrick Lamar','Hip Hop','https://images.unsplash.com/photo-1621360841013-c768371e93cf?auto=format&fit=crop&w=600&q=70','Main Stage','18:00','19:00'),
-  ('a4','Tame Impala','Psychedelic','https://images.unsplash.com/photo-1514525253440-b39345208668?auto=format&fit=crop&w=600&q=70','Bacardi Stage','19:30','21:00'),
-  ('a5','Lizzo','Pop','https://images.unsplash.com/photo-1516280440614-6697288d5d38?auto=format&fit=crop&w=600&q=70','Bacardi Stage','16:00','17:30')
+  ('a1','The Strokes','Indie Rock','','Main Stage','20:00','21:30'),
+  ('a2','SZA','R&B','','Main Stage','21:00','22:30'),
+  ('a3','Kendrick Lamar','Hip Hop','','Main Stage','18:00','19:00'),
+  ('a4','Tame Impala','Psychedelic','','Bacardi Stage','19:30','21:00'),
+  ('a5','Lizzo','Pop','','Bacardi Stage','16:00','17:30')
 on conflict (id) do nothing;

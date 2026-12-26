@@ -15,9 +15,10 @@ type Props = {
   onSetMeetup: (p: { lat: number; lng: number }) => void;
   onPing: (f: Friend) => void;
   children?: ReactNode;
+  active?: boolean;
 };
 
-export function FriendFinder({ friends, meetup, onSetMeetup, onPing, children }: Props) {
+export function FriendFinder({ friends, meetup, onSetMeetup, onPing, children, active = true }: Props) {
   const toast = useToast();
   const el = useRef<HTMLDivElement>(null);
   const map = useRef<MLMap | null>(null);
@@ -34,6 +35,7 @@ export function FriendFinder({ friends, meetup, onSetMeetup, onPing, children }:
       .then((ml) => {
         if (cancelled || !el.current) return;
         lib.current = ml;
+        ml.setWorkerUrl("/maplibre/maplibre-gl-worker.mjs");
         const m = new ml.Map({
           container: el.current,
           style: STYLE_URL,
@@ -55,6 +57,11 @@ export function FriendFinder({ friends, meetup, onSetMeetup, onPing, children }:
       map.current = null;
     };
   }, []);
+
+  // MapLibre measures its container; re-measure when the tab becomes visible
+  useEffect(() => {
+    if (active) requestAnimationFrame(() => map.current?.resize());
+  }, [active]);
 
   // Sync friend markers
   useEffect(() => {
