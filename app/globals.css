@@ -1471,3 +1471,39 @@ body { min-height: 100dvh; }
   .demo-badge { right: calc(var(--rail-total) + .5rem) !important; }
   .chat-widget { right: calc(var(--rail-total) + .75rem); }
 }
+
+/* ===== v0.11: rail ALWAYS on the right (incl. phone/cover landscape); clear the Duo status column; brand icon always visible ===== */
+@media (max-width: 720px) and (orientation: portrait),
+       (min-width: 721px) and (max-width: 1180px) and (orientation: portrait),
+       (min-width: 721px) and (min-height: 501px) and (pointer: coarse),
+       (horizontal-viewport-segments: 2),
+       (orientation: landscape) and (max-height: 500px) {
+  :root {
+    --rail-w: 60px;
+    --rail-total: max(var(--rail-w), env(safe-area-inset-right));
+    --status-clear: calc(min(env(safe-area-inset-right), 1px) * 110); /* only when a right status column exists */
+  }
+  .main-header { position: static; height: 0; padding: 0; border: 0; background: none; }
+  .main-header::before, .main-header > .logo { display: none; }
+  .tabbar {
+    position: fixed !important; top: 0 !important; bottom: 0 !important; right: 0 !important; left: auto !important;
+    height: auto !important; width: var(--rail-total) !important;
+    padding: max(calc(env(safe-area-inset-top) + .5rem), calc(.75rem + var(--status-clear))) 0 calc(52px + env(safe-area-inset-bottom)) 0 !important;
+    flex-direction: column !important; justify-content: flex-start !important; align-items: center !important; gap: .3rem !important;
+    overflow-y: auto; overflow-x: hidden;
+    border: 0 !important; border-left: 1px solid var(--border) !important; background: var(--bg-deep) !important;
+  }
+  .rail-mark { display: block !important; position: sticky; top: 0; z-index: 1; width: 40px; height: 40px; border-radius: 12px; margin: 0 0 .4rem !important; flex: none; }
+  .tabbar button { width: 48px !important; height: auto !important; min-height: 36px; flex: 0 1 48px !important; max-width: none !important; padding: 0 !important; justify-content: center; flex-direction: column; }
+  .tabbar .tab-label { position: absolute !important; width: 1px !important; height: 1px !important; overflow: hidden; clip: rect(0 0 0 0) !important; white-space: nowrap; }
+  .tabbar .tab-icon { padding: .3rem .55rem; }
+  .tab-badge { top: 0; right: 0; left: auto; }
+  .container { padding: max(calc(env(safe-area-inset-top) + .25rem), .6rem) calc(var(--rail-total) + .6rem) 2rem max(.6rem, env(safe-area-inset-left)) !important; max-width: none !important; }
+  .theme-btn { position: fixed !important; top: auto !important; left: auto !important; right: calc((var(--rail-total) - 36px) / 2) !important; bottom: max(10px, env(safe-area-inset-bottom)) !important; width: 36px; height: 36px; z-index: 1001; }
+  .demo-badge { position: fixed; top: max(calc(env(safe-area-inset-top) + .25rem), .5rem) !important; right: calc(var(--rail-total) + .5rem) !important; left: auto; z-index: 1001; }
+  .chat-widget { right: calc(var(--rail-total) + .75rem); bottom: max(.75rem, env(safe-area-inset-bottom)); }
+}
+@media (orientation: landscape) and (max-height: 500px) {
+  .map-container { height: calc(100dvh - 4rem); }
+  .chat-panel { height: calc(100dvh - 3rem); }
+}
