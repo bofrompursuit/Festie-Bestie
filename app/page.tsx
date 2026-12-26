@@ -1,8 +1,10 @@
 "use client";
 import { useEffect, useState } from "react";
 import type { ChatMessage, Friend } from "@/lib/types";
-import { DEMO_FRIENDS, SEED_ARTISTS } from "@/lib/seed";
+import { DEMO_FRIENDS } from "@/lib/seed";
 import { usePersistentState } from "@/lib/storage";
+import { useFavorites, useLineup, useSession } from "@/lib/cloud";
+import { isDemo } from "@/lib/supabase";
 import { sortBySetTime, formatTime } from "@/lib/time";
 import { ToastProvider, useToast } from "@/components/Toast";
 import { Lineup } from "@/components/Lineup";
@@ -27,8 +29,9 @@ const uid = () => crypto.randomUUID();
 
 function App() {
   const toast = useToast();
-  const [artists] = usePersistentState("fb:artists", SEED_ARTISTS);
-  const [favorites, setFavorites] = usePersistentState<string[]>("fb:favorites", []);
+  const { userId } = useSession();
+  const { artists } = useLineup(userId);
+  const { favorites, toggle: toggleFavorite } = useFavorites(userId);
   const [meetup, setMeetup] = usePersistentState<{ lat: number; lng: number } | null>("fb:meetup", null);
   const [friends, setFriends] = useState<Friend[]>(DEMO_FRIENDS);
   const [messages, setMessages] = useState<ChatMessage[]>([
@@ -46,8 +49,6 @@ function App() {
   }, []);
 
   const pinned = artists.filter((a) => favorites.includes(a.id));
-  const toggleFavorite = (id: string) =>
-    setFavorites((f) => (f.includes(id) ? f.filter((x) => x !== id) : [...f, id]));
 
   const comingSoon = (what: string) => {
     setScan({ status: `${what}…`, details: "Real import lands in the next slice." });
@@ -77,6 +78,7 @@ function App() {
     <>
       <header className="main-header">
         <div className="logo">FESTIE BESTIE</div>
+        {isDemo && <span className="demo-badge" title="No backend configured: data stays on this device">DEMO</span>}
         <nav>
           {NAV.map(([id, label]) => (
             <button key={id} onClick={() => scrollTo(id)}>{label}</button>
