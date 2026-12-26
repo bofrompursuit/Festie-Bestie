@@ -1605,3 +1605,7 @@ body { min-height: 100dvh; }
 .add-event-link input { flex: 1; border: 0 !important; background: none !important; padding-left: 0 !important; }
 .add-event-link .cta-btn { margin: .25rem; white-space: nowrap; }
 .add-event-or { color: var(--muted); text-align: center; font-size: .75rem; text-transform: uppercase; letter-spacing: .1em; }
+.add-event-ok { margin: 0; color: #3ddc97; font-size: .85rem; font-weight: 600; }
+.add-event.reading input:not([aria-label="Event link"]), .add-event.reading select { opacity: .55; }
+.spinner { display: inline-block; width: 12px; height: 12px; border: 2px solid rgba(255,255,255,.35); border-top-color: #fff; border-radius: 50%; animation: fbspin .7s linear infinite; vertical-align: -1px; margin-right: .3rem; }
+@keyframes fbspin { to { transform: rotate(360deg); } }

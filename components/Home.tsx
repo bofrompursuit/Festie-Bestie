@@ -1,6 +1,6 @@
 "use client";
 /* eslint-disable @next/next/no-img-element */
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { Check, ChevronLeft, ChevronRight, Flame, History, Link2, MapPin, Plus, Search, Sparkles, Star, Trash2, X } from "lucide-react";
 import { FESTIVALS, GENRES, REGIONS, type Festival, type Genre, type Region } from "@/lib/festivals";
 import { avatarUrl } from "@/lib/geo";
@@ -24,31 +24,36 @@ function AddEvent({ onAdd, onPreview, onClose }: { onAdd: Going["addEvent"]; onP
   const [err, setErr] = useState<string | null>(null);
   const [link, setLink] = useState("");
   const [reading, setReading] = useState(false);
-  const fromLink = async () => {
-    const url = link.trim();
+  const [filled, setFilled] = useState<string | null>(null);
+  const lastUrl = useRef("");
+  const fromLink = async (raw = link) => {
+    const url = raw.trim();
     if (!/^https?:\/\/\S+\.\S+/.test(url)) return setErr("Paste a full link, starting with https://");
+    if (url === lastUrl.current && reading) return;
+    lastUrl.current = url;
     setErr(null);
+    setFilled(null);
     setReading(true);
     try {
       const p = await onPreview(url);
-      const next: NewEvent = {
-        name: p.name, city: p.city, date: p.date ?? "", image: p.image,
-        genre: (GENRES as string[]).includes(p.genre) ? (p.genre as Genre) : "Multi-genre",
-        region: ([...REGIONS, "Other"] as string[]).includes(p.region) ? (p.region as Region) : "Other",
-      };
-      setF(next);
-      const past = !!next.date && next.date < new Date().toLocaleDateString("en-CA");
-      if (next.name && next.date && !past) {
-        await onAdd(next);
-        onClose();
-      } else if (past) setErr(`That page still shows ${next.date}, which has passed. Set the new date below, then tap Add.`);
-      else setErr(`Found ${next.name ? `“${next.name}”` : "the page"} but not ${next.name ? "the date" : "the event name"}. Check the details below, then tap Add.`);
+      if (lastUrl.current !== url) return; // a newer link was pasted
+      setF((cur) => ({
+        name: p.name || cur.name, city: p.city || cur.city, date: p.date ?? cur.date, image: p.image,
+        genre: (GENRES as string[]).includes(p.genre) ? (p.genre as Genre) : cur.genre,
+        region: ([...REGIONS, "Other"] as string[]).includes(p.region) ? (p.region as Region) : cur.region,
+      }));
+      const missing = [!p.name && "name", !p.city && "city", !p.date && "date"].filter(Boolean);
+      const past = !!p.date && p.date < new Date().toLocaleDateString("en-CA");
+      if (past) setErr(`That page still shows ${p.date}, which has passed. Update the date, then tap Add.`);
+      else setFilled(missing.length ? `Filled from the link. Add the ${missing.join(" and ")} below.` : "Filled from the link. Check it, then tap Add.");
+      requestAnimationFrame(() => addBtn.current?.focus());
     } catch (x) {
       setErr((x as Error).message);
     } finally {
       setReading(false);
     }
   };
+  const addBtn = useRef<HTMLButtonElement>(null);
   const set = <K extends keyof NewEvent>(k: K, v: NewEvent[K]) => setF((x) => ({ ...x, [k]: v }));
   const submit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -64,16 +69,17 @@ function AddEvent({ onAdd, onPreview, onClose }: { onAdd: Going["addEvent"]; onP
     }
   };
   return (
-    <form className="add-event" onSubmit={submit}>
+    <form className={reading ? "add-event reading" : "add-event"} onSubmit={submit}>
       <div className="add-event-head">
         <strong>Add an event you’re going to</strong>
         <button type="button" className="icon-btn" onClick={onClose} aria-label="Close"><X size={16} /></button>
       </div>
       <div className="add-event-link">
         <Link2 size={16} />
-        <input type="url" inputMode="url" placeholder="Paste the event or ticket link" value={link} onChange={(e) => setLink(e.target.value)}
+        <input type="url" inputMode="url" placeholder="Paste the event or ticket link" value={link} autoFocus
+          onChange={(e) => { setLink(e.target.value); if (/^https?:\/\/\S+\.\S{2,}/.test(e.target.value.trim()) && e.target.value.length - link.length > 8) void fromLink(e.target.value); }}
           onKeyDown={(e) => e.key === "Enter" && (e.preventDefault(), fromLink())} aria-label="Event link" />
-        <button type="button" className="cta-btn" disabled={reading || !link.trim()} onClick={fromLink}>{reading ? "Reading…" : "Add from link"}</button>
+        <button type="button" className="cta-btn" disabled={reading || !link.trim()} onClick={() => fromLink()}>{reading ? <><span className="spinner" aria-hidden /> Reading…</> : "Fill from link"}</button>
       </div>
       <small className="add-event-or">or fill it in yourself</small>
       <input required maxLength={80} placeholder="Event name (e.g. Lovers & Friends)" value={f.name} onChange={(e) => set("name", e.target.value)} aria-label="Event name" />
@@ -89,8 +95,9 @@ function AddEvent({ onAdd, onPreview, onClose }: { onAdd: Going["addEvent"]; onP
           {[...REGIONS, "Other"].map((r) => <option key={r}>{r}</option>)}
         </select>
       </div>
+      {filled && <p className="add-event-ok" role="status">✓ {filled}</p>}
       {err && <p className="squad-error" role="alert">{err}</p>}
-      <button className="cta-btn" disabled={busy}>{busy ? "Adding…" : "Add & mark I’m going"}</button>
+      <button ref={addBtn} className="cta-btn" disabled={busy || reading}>{busy ? "Adding…" : "Add & mark I’m going"}</button>
     </form>
   );
 }

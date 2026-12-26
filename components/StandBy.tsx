@@ -11,10 +11,10 @@ const mins = (hhmm: string) => Number(hhmm.slice(0, 2)) * 60 + Number(hhmm.slice
  * Shown by CSS only on short landscape or very small viewports; "Open app" dismisses it for the session.
  */
 /** Next festival to count down to: the user's chosen fest date if it's ahead, else the next fest on the calendar (approximate). */
-function nextFest(now: Date, festName: string, festDate: string) {
+function nextFest(now: Date, festName: string, festDate: string, festWhere = "") {
   if (festDate) {
     const at = new Date(`${festDate}T12:00:00`);
-    if (at > now) return { name: festName, at, approx: false, where: "" };
+    if (at > now) return { name: festName, at, approx: false, where: festWhere && festWhere !== "Location TBA" ? `${festWhere} · ${at.toLocaleDateString([], { month: "short", day: "numeric", year: "numeric" })}` : "" };
   }
   const m = now.getMonth() + 1;
   const f = [...FESTIVALS].sort((a, b) => ((a.month - m + 12) % 12 || 12) - ((b.month - m + 12) % 12 || 12))[0];
@@ -23,7 +23,7 @@ function nextFest(now: Date, festName: string, festDate: string) {
 }
 const pad = (n: number) => String(n).padStart(2, "0");
 
-export function StandBy({ pinned, date, meetupSet, festName, festDate }: { pinned: Artist[]; date: string; meetupSet: boolean; festName: string; festDate: string }) {
+export function StandBy({ pinned, date, meetupSet, festName, festDate, festWhere }: { pinned: Artist[]; date: string; meetupSet: boolean; festName: string; festDate: string; festWhere?: string }) {
   const [now, setNow] = useState<Date | null>(null);
   const [dismissed, setDismissed] = useState(false);
   const [forced, setForced] = useState(false);
@@ -50,7 +50,7 @@ export function StandBy({ pinned, date, meetupSet, festName, festDate }: { pinne
   const live = today ? timed.find((a) => mins(a.start!) <= nowM && nowM < mins(a.end ?? a.start!)) : undefined;
   const next = today ? timed.find((a) => mins(a.start!) > nowM) : timed[0];
   const inMin = next && today ? mins(next.start!) - nowM : null;
-  const fest = nextFest(now, festName, festDate);
+  const fest = nextFest(now, festName, festDate, festWhere);
   const left = Math.max(0, fest.at.getTime() - now.getTime());
   const d = Math.floor(left / 864e5), h = Math.floor(left / 36e5) % 24, mi = Math.floor(left / 6e4) % 60, se = Math.floor(left / 1e3) % 60;
 

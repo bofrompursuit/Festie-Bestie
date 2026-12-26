@@ -6,26 +6,40 @@ import { htmlToText } from "../../../lib/htmlToText";
 
 const blockedHost = (h: string) => /^(localhost|127\.|10\.|192\.168\.|169\.254\.|0\.|\[?::1\]?$|172\.(1[6-9]|2\d|3[01])\.)/i.test(h) || h.endsWith(".local") || h.endsWith(".internal");
 
-/** Page HTML via Nimble Extract (handles JS-heavy / bot-protected ticket sites), else a direct fetch. */
-async function fetchPage(url: string, key?: string): Promise<{ html: string; text: string } | null> {
-  if (key) {
-    try {
-      const r = await fetch("https://api.nimbleway.com/v2/extract", {
-        method: "POST",
-        headers: { authorization: `Bearer ${key}`, "content-type": "application/json" },
-        body: JSON.stringify({ url, formats: ["html", "markdown"], country: "US" }),
-        signal: AbortSignal.timeout(25_000),
-      });
-      if (r.ok) {
-        const d = (await r.json()) as { status?: string; data?: { html?: string; markdown?: string } };
-        if (d.data?.html) return { html: d.data.html, text: d.data.markdown ?? "" };
-      } else console.warn("[preview] nimble extract", r.status);
-    } catch (e) { console.warn("[preview] nimble", (e as Error).message); }
-  }
-  const r = await fetch(url, { headers: { "user-agent": "Mozilla/5.0 (compatible; FestieBestie/1.0)", accept: "text/html" }, redirect: "follow", signal: AbortSignal.timeout(8000) });
+type Meta = ReturnType<typeof parseEventPage>;
+const parse = (html: string, url: string, text = "") => parseEventPage(html, url, text || htmlToText(html).slice(0, 20000));
+
+/** Fast path: plain fetch of the page (~1s). */
+async function direct(url: string): Promise<Meta | null> {
+  const r = await fetch(url, { headers: { "user-agent": "Mozilla/5.0 (compatible; FestieBestie/1.0)", accept: "text/html" }, redirect: "follow", signal: AbortSignal.timeout(6000) });
   if (!r.ok || !(r.headers.get("content-type") ?? "").includes("html")) return null;
-  const html = (await r.text()).slice(0, 2_000_000);
-  return { html, text: "" };
+  return parse((await r.text()).slice(0, 2_000_000), url);
+}
+/** Slow path: Nimble Extract renders JS-heavy / bot-protected ticket pages. */
+async function viaNimble(url: string, key: string): Promise<Meta | null> {
+  const r = await fetch("https://api.nimbleway.com/v2/extract", {
+    method: "POST",
+    headers: { authorization: `Bearer ${key}`, "content-type": "application/json" },
+    body: JSON.stringify({ url, formats: ["html", "markdown"], country: "US" }),
+    signal: AbortSignal.timeout(25_000),
+  });
+  if (!r.ok) return null;
+  const d = (await r.json()) as { data?: { html?: string; markdown?: string } };
+  return d.data?.html ? parse(d.data.html, url, d.data.markdown) : null;
+}
+const complete = (m: Meta | null) => !!m && !!m.name && !!m.date && !!m.city;
+const merge = (a: Meta | null, b: Meta | null): Meta | null => {
+  if (!a || !b) return a ?? b;
+  return { name: a.name || b.name, city: a.city || b.city, date: a.date || b.date, image: a.image || b.image,
+    genre: a.genre !== "Multi-genre" ? a.genre : b.genre, region: a.region !== "Other" ? a.region : b.region };
+};
+
+/** Run both at once; answer as soon as the fast path has name+date+city, else wait for Nimble and merge. */
+async function readEvent(url: string, key?: string): Promise<Meta | null> {
+  const nimble = key ? viaNimble(url, key).catch(() => null) : Promise.resolve(null);
+  const fast = await direct(url).catch(() => null);
+  if (complete(fast)) return fast;
+  return merge(fast, await nimble);
 }
 
 type D1Value = string | number | null;
@@ -185,9 +199,16 @@ export const onRequest = async ({ request, env, params }: Ctx): Promise<Response
       if (!/^https?:$/.test(url.protocol) || blockedHost(url.hostname)) return bad("That link isn’t allowed.");
       const recent = await db.prepare("SELECT COUNT(*) AS n FROM events WHERE created_by = ? AND created_at > ?").bind(me.id, now() - 60_000).first<{ n: number }>();
       if ((recent?.n ?? 0) >= 10) return bad("Slow down a little 🙂", 429);
-      const page = await fetchPage(url.toString(), env.NIMBLE_API_KEY).catch(() => null);
-      if (!page) return bad("Couldn’t open that page. Try another link or fill the details in.", 422);
-      return json({ ...parseEventPage(page.html, url.toString(), page.text || htmlToText(page.html).slice(0, 20000)), url: url.toString() });
+      // Same link again within a day -> instant (edge cache).
+      const cacheKey = new Request(`https://cache.festie/preview?u=${encodeURIComponent(url.toString())}`);
+      const cache = (globalThis as unknown as { caches?: { default: Cache } }).caches?.default;
+      const hit = await cache?.match(cacheKey);
+      if (hit) return json({ ...(await hit.json()), cached: true });
+      const meta = await readEvent(url.toString(), env.NIMBLE_API_KEY);
+      if (!meta || (!meta.name && !meta.date)) return bad("Couldn’t read that page. Fill the details in below.", 422);
+      const out = { ...meta, url: url.toString() };
+      await cache?.put(cacheKey, new Response(JSON.stringify(out), { headers: { "content-type": "application/json", "cache-control": "public, max-age=86400" } })).catch(() => {});
+      return json(out);
     }
     if (path === "events" && m === "POST") {
       const name = str(body.name, 80);

@@ -62,10 +62,10 @@ const addHour = (hhmm?: string) => {
 };
 
 /** StandBy target: the soonest upcoming event you marked "I'm going" (with a date), else the chosen fest date. */
-function nextGoing(evs: { name: string; date?: string }[], festName: string, festDate: string) {
+function nextGoing(evs: { name: string; date?: string; city?: string }[], festName: string, festDate: string) {
   const today = new Date().toLocaleDateString("en-CA");
   const soon = evs.filter((e) => e.date && e.date >= today).sort((a, b) => a.date!.localeCompare(b.date!))[0];
-  return soon ? { festName: soon.name, festDate: soon.date! } : { festName, festDate };
+  return soon ? { festName: soon.name, festDate: soon.date!, festWhere: soon.city } : { festName, festDate };
 }
 
 function App() {
