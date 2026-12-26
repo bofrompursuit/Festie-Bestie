@@ -11,6 +11,17 @@ const fromRow = (r: ArtistRow): Artist => ({
   stage: r.stage ?? undefined, start: r.start_time ?? undefined, end: r.end_time ?? undefined,
 });
 
+/** Warm the server photo cache (Nimble search -> photo, Wikipedia fallback) for newly imported artists, 3 at a time. */
+async function warmPhotos(names: string[]) {
+  const queue = [...new Set(names)];
+  const worker = async () => {
+    for (let n = queue.shift(); n; n = queue.shift()) {
+      await fetch(`/api/img?kind=artist&q=${encodeURIComponent(n)}`, { redirect: "manual" }).catch(() => {});
+    }
+  };
+  await Promise.all([worker(), worker(), worker()]);
+}
+
 /** Anonymous device account on the Cloudflare backend. userId is null while connecting or offline. */
 export function useSession() {
   const [userId, setUserId] = useState<string | null>(null);
@@ -37,6 +48,7 @@ export function useLineup(userId: string | null) {
   const addArtists = useCallback(async (list: Omit<Artist, "id">[]) => {
     const withIds: Artist[] = list.map((a) => ({ ...a, id: `${userId ? "" : "local-"}${crypto.randomUUID()}` }));
     setArtists((cur) => [...withIds, ...cur]);
+    void warmPhotos(withIds.map((a) => a.name));
     if (userId) api("artists", { method: "POST", body: { artists: withIds } }).catch((e) => console.warn("[lineup] save", e.message));
     return withIds;
   }, [userId, setArtists]);
