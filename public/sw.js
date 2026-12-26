@@ -1,5 +1,5 @@
 // Festie Bestie service worker: network-first pages, cache-first hashed assets.
-const VERSION = "fb-v5";
+const VERSION = "fb-v6";
 const STATIC = `${VERSION}-static`;
 const PAGES = `${VERSION}-pages`;
 

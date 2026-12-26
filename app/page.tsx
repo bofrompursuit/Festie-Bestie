@@ -11,7 +11,7 @@ import { CalendarTab } from "@/components/CalendarTab";
 import { Footer } from "@/components/Footer";
 import { StandBy } from "@/components/StandBy";
 import type { ChatMessage, Friend } from "@/lib/types";
-import { DEMO_FRIENDS } from "@/lib/seed";
+import { DEMO_FRIENDS, FESTIVAL } from "@/lib/seed";
 import { usePersistentState } from "@/lib/storage";
 import { useFavorites, useLineup, useSession } from "@/lib/cloud";
 import { useSquad } from "@/lib/squad";
@@ -127,6 +127,7 @@ function App() {
   const allowed = THEMES.find((t) => t.id === theme && (t.free || isVipTier(tier)))?.id ?? DEFAULT_THEME;
   useEffect(() => applyTheme(allowed), [allowed]);
   const [savedDate, setDate] = usePersistentState("fb:date", "");
+  const [festName, setFestName] = usePersistentState("fb:fest", FESTIVAL.name);
   const [today] = useState(() => new Date().toLocaleDateString("en-CA"));
   const date = savedDate || today;
   const [alertsOn, setAlertsOn] = usePersistentState("fb:alerts", false);
@@ -200,7 +201,6 @@ function App() {
         <button className="theme-btn" onClick={() => setThemeOpen(true)} aria-label="Choose theme" title="Theme">
           <Palette size={20} />
         </button>
-        {isDemo && <span className="demo-badge" title="No backend configured: data stays on this device">DEMO</span>}
         <nav className="tabbar" aria-label="Sections">
           <img className="rail-mark" src="/brand/mark-96.png" alt="" width={44} height={44} />
           {TABS.map(({ id, label, Icon }) => (
@@ -215,7 +215,7 @@ function App() {
 
       <main className="container">
         <div hidden={tab !== "home"}>
-          <Home onOpen={(f) => { toast(`🎪 ${f.name}: scan the poster or import a link to load its lineup`, 5000); setTab("lineup"); }} />
+          <Home onOpen={(f) => { setFestName(f.name); toast(`🎪 ${f.name}: scan the poster or import a link to load its lineup`, 5000); setTab("lineup"); }} />
         </div>
         <div hidden={tab !== "lineup"}>
           <div className="hero-section">
@@ -276,7 +276,7 @@ function App() {
         </div>
         <Footer />
       </main>
-      <StandBy pinned={pinned} date={date} meetupSet={!!meetup} />
+      <StandBy pinned={pinned} date={date} meetupSet={!!meetup} festName={festName} festDate={savedDate} />
 
       <input ref={fileInput} type="file" accept="image/*" hidden onChange={onPoster} />
       {scan && <ScanModal {...scan} />}
