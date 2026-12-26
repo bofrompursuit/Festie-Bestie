@@ -1334,9 +1334,8 @@ body { min-height: 100dvh; }
 
 /* Foldable / tablet portrait, dual-screen spanning, and phone landscape: rail on the RIGHT (thumb side) */
 @media (min-width: 721px) and (max-width: 1180px) and (orientation: portrait),
-       (min-width: 721px) and (pointer: coarse),
-       (horizontal-viewport-segments: 2),
-       (orientation: landscape) and (max-height: 500px) {
+       (min-width: 721px) and (min-height: 501px) and (pointer: coarse),
+       (horizontal-viewport-segments: 2) {
   .tabbar {
     left: auto !important; right: 0;
     width: calc(var(--rail-w) + env(safe-area-inset-right)) !important;
@@ -1381,4 +1380,51 @@ body { min-height: 100dvh; }
 }
 @media (orientation: landscape) and (max-height: 430px) and (pointer: coarse), (max-height: 300px) {
   .sb-info { padding-bottom: 2.75rem; }
+}
+
+/* ===== v0.8: Duo closed (cover) — portrait: right rail; landscape: full-bleed + bottom bar with brand icon ===== */
+@media (max-width: 720px) and (orientation: portrait) {
+  :root { --rail-w: 64px; }
+  .main-header { position: static; height: 0; padding: 0; border: 0; background: none; }
+  .main-header::before, .main-header > .logo { display: none; }
+  .tabbar {
+    position: fixed; top: 0; bottom: 0; right: 0; left: auto; height: auto;
+    width: calc(var(--rail-w) + env(safe-area-inset-right));
+    padding: max(.75rem, env(safe-area-inset-top)) env(safe-area-inset-right) calc(60px + env(safe-area-inset-bottom)) 0;
+    flex-direction: column; justify-content: flex-start; align-items: center; gap: .35rem; overflow-y: auto;
+    border-top: 0; border-left: 1px solid var(--border); background: var(--bg-deep);
+  }
+  .rail-mark { display: block; width: 40px; height: 40px; border-radius: 12px; margin-bottom: .75rem; flex: none; }
+  .tabbar button { width: 48px; height: 48px; padding: 0; justify-content: center; flex: none; }
+  .tabbar .tab-label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+  .tabbar .tab-icon { padding: .3rem .55rem; }
+  .tab-badge { top: 0; right: 0; }
+  .container { padding: max(1rem, env(safe-area-inset-top)) calc(var(--rail-w) + env(safe-area-inset-right) + 1rem) 2rem max(1rem, env(safe-area-inset-left)) !important; max-width: none; }
+  .hero-logo { display: block; }
+  .hero-logo img { width: min(100%, 260px); height: auto; }
+  .theme-btn { position: fixed; top: auto; left: auto; right: calc(env(safe-area-inset-right) + 14px); bottom: max(12px, env(safe-area-inset-bottom)); width: 36px; height: 36px; z-index: 1001; }
+  .demo-badge { position: fixed; top: max(.5rem, env(safe-area-inset-top)); right: calc(var(--rail-w) + env(safe-area-inset-right) + .5rem); z-index: 1001; }
+  .chat-widget { right: calc(var(--rail-w) + env(safe-area-inset-right) + .75rem); bottom: max(.75rem, env(safe-area-inset-bottom)); }
+  .chat-panel { height: calc(100dvh - 8rem); }
+}
+@media (orientation: landscape) and (max-height: 500px) {
+  .tabbar {
+    position: fixed; top: auto; left: 0; right: 0; bottom: 0; width: auto;
+    height: calc(52px + env(safe-area-inset-bottom));
+    padding: 0 max(.75rem, env(safe-area-inset-right)) env(safe-area-inset-bottom) max(.75rem, env(safe-area-inset-left));
+    flex-direction: row; justify-content: space-around; align-items: center; gap: .25rem; overflow: visible;
+    border: 0; border-top: 1px solid var(--border); background: var(--bg-deep);
+  }
+  .rail-mark { display: block; width: 32px; height: 32px; border-radius: 9px; margin: 0 .5rem 0 0; flex: none; }
+  .tabbar button { width: auto; height: 44px; flex: 1 1 0; max-width: 140px; flex-direction: row; gap: .35rem; padding: 0 .25rem; background: none !important; color: var(--muted); }
+  .tabbar button.active { color: var(--accent-pink); }
+  .tabbar .tab-label { position: static; width: auto; height: auto; overflow: hidden; clip: auto; font-size: .72rem; text-overflow: ellipsis; }
+  .tabbar .tab-icon { padding: .2rem .5rem; }
+  .tab-badge { top: 0; right: auto; left: 50%; }
+  .container { padding: max(.75rem, env(safe-area-inset-top)) max(.75rem, env(safe-area-inset-right)) calc(52px + env(safe-area-inset-bottom) + 1rem) max(.75rem, env(safe-area-inset-left)) !important; max-width: none; }
+  .theme-btn { position: fixed; top: max(.5rem, env(safe-area-inset-top)); bottom: auto; left: auto; right: max(.75rem, env(safe-area-inset-right)); }
+  .demo-badge { top: max(.6rem, env(safe-area-inset-top)); right: calc(max(.75rem, env(safe-area-inset-right)) + 46px); }
+  .map-container { height: calc(100dvh - 52px - 5rem); }
+  .chat-panel { height: calc(100dvh - 52px - 4rem); }
+  .chat-widget { bottom: calc(52px + env(safe-area-inset-bottom) + .5rem); }
 }
