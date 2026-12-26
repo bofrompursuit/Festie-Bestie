@@ -12,8 +12,8 @@
     --gradient-glow: radial-gradient(circle at 50% 50%, rgba(189, 0, 255, 0.2), rgba(0, 0, 0, 0));
 
     /* Typography */
-    --font-heading: 'Inter', sans-serif;
-    --font-body: 'Inter', sans-serif;
+    --font-heading: var(--font-inter), 'Inter', system-ui, sans-serif;
+    --font-body: var(--font-inter), 'Inter', system-ui, sans-serif;
 
     --card-bg: rgba(255, 255, 255, 0.05);
     /* Glass effect */
@@ -177,7 +177,8 @@ h2 {
     gap: 1rem;
 }
 
-input[type="text"] {
+input[type="text"],
+input[type="search"] {
     padding: 0.8rem 1.5rem;
     border-radius: 0;
     border: 2px solid var(--primary);
@@ -952,3 +953,11 @@ input[type="text"] {
     cursor: pointer;
     font-weight: 600;
 }
+/* --- v0.2 additions --- */
+.empty-state { color: var(--text-secondary); grid-column: 1 / -1; padding: 1rem 0; }
+button.chat-header { width: 100%; border: 0; color: inherit; font: inherit; text-align: left; }
+button.friend-pin { padding: 0; background: none; border: 0; cursor: pointer; }
+.scan-icon { font-size: 4rem; display: block; text-align: center; }
+.survival-card label { cursor: pointer; display: flex; gap: .5rem; align-items: center; }
+:focus-visible { outline: 2px solid var(--accent-blue); outline-offset: 2px; }
+@media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation-duration: .01ms !important; transition-duration: .01ms !important; scroll-behavior: auto !important; } }
