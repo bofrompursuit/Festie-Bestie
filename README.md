@@ -1,5 +1,7 @@
 # Festie Bestie
 
+**Live:** https://festie-bestie.pages.dev · **Brand site:** https://festiebestie.app
+
 Festival companion: lineup + poster/link import, clash finder, calendar export, set alerts, live squad map and chat.
 
 **Stack:** Next.js (static export) · Supabase (anon auth, Postgres + RLS, Realtime) · MapLibre + OpenFreeMap · Tesseract.js · Cloudflare Pages (+ one Pages Function).
